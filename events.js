@@ -1,0 +1,22 @@
+const events=[
+  "https://thumpn.com/event/YPSGTE/tata-wpl-2027-match-1-royal-challengers-bengaluru-vs-mumbai-indians",
+  "https://thumpn.com/event/E2U22V/tata-wpl-2027-match-2-gujarat-giants-vs-up-warriorz",
+  "https://thumpn.com/event/9VZ2CD/tata-wpl-2027-match-3-delhi-capitals-vs-royal-challengers-bengaluru",
+  "https://thumpn.com/event/VWHCAD/tata-wpl-2027-match-4-up-warriorz-vs-mumbai-indians",
+  "https://thumpn.com/event/S7BNJ8/tata-wpl-2027-match-5-gujarat-giants-vs-delhi-capitals",
+  "https://thumpn.com/event/QXHBQS/tata-wpl-2027-match-6-royal-challengers-bengaluru-vs-up-warriorz",
+  "https://thumpn.com/event/L9TM84/tata-wpl-2027-match-7-gujarat-giants-vs-mumbai-indians",
+  "https://thumpn.com/event/X6U68T/tata-wpl-2027-match-8-up-warriorz-vs-delhi-capitals",
+  "https://thumpn.com/event/B47G7P/tata-wpl-2027-match-9-gujarat-giants-vs-royal-challengers-bengaluru",
+  "https://thumpn.com/event/4UY8B2/tata-wpl-2027-match-10-delhi-capitals-vs-mumbai-indians",
+  "https://thumpn.com/event/P9GTTY/tata-wpl-2027-match-11-up-warriorz-vs-gujarat-giants",
+  "https://thumpn.com/event/2GVFFK/tata-wpl-2027-match-12-mumbai-indians-vs-royal-challengers-bengaluru",
+  "https://thumpn.com/event/9HZDCH/tata-wpl-2027-match-13-delhi-capitals-vs-gujarat-giants",
+  "https://thumpn.com/event/3CLCVL/tata-wpl-2027-match-14-mumbai-indians-vs-up-warriorz",
+  "https://thumpn.com/event/G6MY6J/tata-wpl-2027-match-15-royal-challengers-bengaluru-vs-delhi-capitals",
+  "https://thumpn.com/event/7K8GZT/tata-wpl-2027-match-16-mumbai-indians-vs-gujarat-giants",
+  "https://thumpn.com/event/Y2EA4P/tata-wpl-2027-match-17-up-warriorz-vs-royal-challengers-bengaluru",
+  "https://thumpn.com/event/JXMK9L/tata-wpl-2027-match-18-mumbai-indians-vs-delhi-capitals",
+  "https://thumpn.com/event/JXCELF/tata-wpl-2027-match-19-royal-challengers-bengaluru-vs-gujarat-giants",
+  "https://thumpn.com/event/M3CHKZ/tata-wpl-2027-match-20-delhi-capitals-vs-up-warriorz"
+]
