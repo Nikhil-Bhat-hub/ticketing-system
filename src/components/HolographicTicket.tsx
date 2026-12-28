@@ -172,6 +172,8 @@ export const HolographicTicket: React.FC<HolographicTicketProps> = ({
         redirectUrl,
         createdAt: new Date().toISOString(),
       });
+      // Immediately open the exact individual match booking page in a new tab
+      window.open(redirectUrl, '_blank', 'noopener,noreferrer');
     }
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
       navigator.vibrate(25);
@@ -610,8 +612,8 @@ export const HolographicTicket: React.FC<HolographicTicketProps> = ({
                 Change seats
               </button>
               <p className="text-[10.5px] leading-snug text-white/50 text-right">
-                Final payment &amp; seat lock happen on{' '}
-                <span className="text-white/75 font-medium">{match.ticketPartnerName}</span>. Selection saved to your passes &amp; copied to clipboard.
+                Opened the direct match page on{' '}
+                <span className="text-white/75 font-medium">{match.ticketPartnerName}</span>. Selection copied to clipboard &amp; saved in My Hub.
               </p>
             </div>
           </motion.div>
