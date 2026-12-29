@@ -1,6 +1,6 @@
-# Tixora — Interactive 3D Cricket Stadium Tickets
+# Tixora — Seamless Ticketing Experience
 
-**Tixora** is a responsive 3D animated web app (built for both phone and laptop) for exploring Indian cricket stadiums, checking exact seat sightlines in 3D, and jumping straight to official ticketing partners for **TATA WPL 2027**, **Team India Home Matches**, and **TATA IPL 2027**.
+**Tixora** is a responsive 3D animated web app (built for both phone and laptop) for discovering **Sports (3D cricket stadiums)**, **Concerts**, **Stand-Up & Comedy Shows**, and **Music Festivals** across indoor & outdoor Indian venues — with direct official partner booking links.
 
 ## Features
 

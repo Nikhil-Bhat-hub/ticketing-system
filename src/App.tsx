@@ -41,7 +41,9 @@ import { MatchCarousel } from './components/MatchCarousel';
 import { HolographicTicket } from './components/HolographicTicket';
 import { NotifyDrawer } from './components/NotifyDrawer';
 import { TixoraHome } from './components/TixoraHome';
+import { ExplorePage } from './components/ExplorePage';
 import { TeamCrest } from './components/TeamCrest';
+import type { EventCategory, LiveEvent } from './data/liveEventsData';
 
 const MAX_SEATS = 6;
 const ALERTS_STORAGE_KEY = 'tixora_saved_alerts_v1';
@@ -57,7 +59,8 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export function App() {
-  const [view, setView] = useState<'home' | 'explorer'>('home');
+  const [view, setView] = useState<'home' | 'explore' | 'explorer'>('home');
+  const [exploreCategory, setExploreCategory] = useState<'all' | EventCategory>('all');
   const [activeTournament, setActiveTournament] = useState<TournamentId>('wpl');
   const [selectedMatch, setSelectedMatch] = useState<CricketMatch>(ALL_MATCHES[0]);
   const [stage, setStage] = useState<BookingStage>('MATCH_SELECT');
@@ -71,6 +74,7 @@ export function App() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [quickNotifyMatch, setQuickNotifyMatch] = useState<CricketMatch | null>(null);
+  const [quickNotifyEvent, setQuickNotifyEvent] = useState<LiveEvent | null>(null);
 
   const [alerts, setAlerts] = useState<SavedAlert[]>(() => loadFromStorage(ALERTS_STORAGE_KEY, []));
   const [passes, setPasses] = useState<SavedPass[]>(() => loadFromStorage(PASSES_STORAGE_KEY, []));
@@ -274,7 +278,7 @@ export function App() {
       {/* FULL-SCREEN INTERACTIVE 3D STADIUM (stays alive as ambient dusk canvas behind Home too!) */}
       <StadiumScene
         match={selectedMatch}
-        stage={view === 'home' ? 'MATCH_SELECT' : stage}
+        stage={view === 'explorer' ? stage : 'MATCH_SELECT'}
         stands={stands}
         selectedStand={selectedStand}
         hoveredStandId={hoveredStandId}
@@ -303,8 +307,35 @@ export function App() {
             transition={{ duration: 0.3 }}
           >
             <TixoraHome
-              onEnterExplorer={handleEnterExplorer}
-              onQuickNotify={(m) => setQuickNotifyMatch(m)}
+              onExploreCategory={(cat) => {
+                setExploreCategory(cat);
+                setView('explore');
+              }}
+              onEnter3DSports={() => handleEnterExplorer('wpl')}
+              onOpenHub={() => setHubOpen(true)}
+              onOpenInfo={() => setInfoOpen(true)}
+              hubCount={hubBadgeCount}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* SECTIONED EXPLORE ALL EVENTS PAGE */}
+      <AnimatePresence>
+        {view === 'explore' && (
+          <motion.div
+            key="tixora-explore"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28 }}
+          >
+            <ExplorePage
+              initialCategory={exploreCategory}
+              onBackHome={() => setView('home')}
+              onOpen3DMatch={(m) => handleEnterExplorer(m.tournament, m)}
+              onQuickNotifyMatch={(m) => setQuickNotifyMatch(m)}
+              onQuickNotifyEvent={(ev) => setQuickNotifyEvent(ev)}
               onOpenHub={() => setHubOpen(true)}
               onOpenInfo={() => setInfoOpen(true)}
               hubCount={hubBadgeCount}
@@ -721,15 +752,17 @@ export function App() {
 
       {/* QUICK NOTIFY MODAL OR MY HUB DRAWER */}
       <AnimatePresence>
-        {(hubOpen || quickNotifyMatch) && (
+        {(hubOpen || quickNotifyMatch || quickNotifyEvent) && (
           <NotifyDrawer
-            mode={quickNotifyMatch ? 'quick-alert' : 'hub'}
+            mode={quickNotifyMatch || quickNotifyEvent ? 'quick-alert' : 'hub'}
             quickMatch={quickNotifyMatch}
+            quickEvent={quickNotifyEvent}
             alerts={alerts}
             passes={passes}
             onClose={() => {
               setHubOpen(false);
               setQuickNotifyMatch(null);
+              setQuickNotifyEvent(null);
             }}
             onSaveAlert={handleSaveAlert}
             onDeleteAlert={handleDeleteAlert}

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, CheckCircle2, ExternalLink, Ticket, Trash2, X } from 'lucide-react';
 import { formatINR, TEAMS, VENUES, type CricketMatch, type SavedAlert, type SavedPass } from '../data/tixoraData';
+import type { LiveEvent } from '../data/liveEventsData';
 
 interface NotifyDrawerProps {
   mode: 'quick-alert' | 'hub';
   quickMatch?: CricketMatch | null;
+  quickEvent?: LiveEvent | null;
   alerts: SavedAlert[];
   passes: SavedPass[];
   onClose: () => void;
@@ -17,6 +19,7 @@ interface NotifyDrawerProps {
 export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
   mode,
   quickMatch,
+  quickEvent,
   alerts,
   passes,
   onClose,
@@ -31,25 +34,38 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
 
   const handleQuickSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickMatch) return;
     const val = contact.trim();
     const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) || /^\+?[0-9\s-]{8,15}$/.test(val);
     if (!valid) {
       setErr('Please enter a valid email address or mobile number.');
       return;
     }
-    const venue = VENUES[quickMatch.venueId];
-    onSaveAlert({
-      id: `${quickMatch.id}-${Date.now()}`,
-      matchId: quickMatch.id,
-      matchTitle: `${quickMatch.homeLabel ?? TEAMS[quickMatch.homeTeam].shortName} vs ${
-        quickMatch.awayLabel ?? TEAMS[quickMatch.awayTeam].shortName
-      }`,
-      venueName: venue.shortName,
-      dateText: `${quickMatch.displayDate} · ${quickMatch.timeIST}`,
-      contact: val,
-      createdAt: new Date().toISOString(),
-    });
+    if (quickMatch) {
+      const venue = VENUES[quickMatch.venueId];
+      onSaveAlert({
+        id: `${quickMatch.id}-${Date.now()}`,
+        matchId: quickMatch.id,
+        matchTitle: `${quickMatch.homeLabel ?? TEAMS[quickMatch.homeTeam].shortName} vs ${
+          quickMatch.awayLabel ?? TEAMS[quickMatch.awayTeam].shortName
+        }`,
+        venueName: venue.shortName,
+        dateText: `${quickMatch.displayDate} · ${quickMatch.timeIST}`,
+        contact: val,
+        createdAt: new Date().toISOString(),
+      });
+    } else if (quickEvent) {
+      onSaveAlert({
+        id: `${quickEvent.id}-${Date.now()}`,
+        matchId: quickEvent.id,
+        matchTitle: quickEvent.title,
+        venueName: `${quickEvent.venueName}, ${quickEvent.city}`,
+        dateText: `${quickEvent.dateText} · ${quickEvent.timeText}`,
+        contact: val,
+        createdAt: new Date().toISOString(),
+      });
+    } else {
+      return;
+    }
     setErr('');
     setDone(true);
   };
@@ -77,18 +93,23 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
           <X className="w-4 h-4" />
         </button>
 
-        {mode === 'quick-alert' && quickMatch ? (
+        {mode === 'quick-alert' && (quickMatch || quickEvent) ? (
           <div>
             <div className="inline-flex items-center gap-1.5 text-[10.5px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-3">
               <Bell className="w-3 h-3" />
               Tickets Not Yet Released
             </div>
             <div className="font-display font-bold text-lg text-white">
-              {quickMatch.homeLabel ?? TEAMS[quickMatch.homeTeam].name} vs{' '}
-              {quickMatch.awayLabel ?? TEAMS[quickMatch.awayTeam].name}
+              {quickMatch
+                ? `${quickMatch.homeLabel ?? TEAMS[quickMatch.homeTeam].name} vs ${
+                    quickMatch.awayLabel ?? TEAMS[quickMatch.awayTeam].name
+                  }`
+                : quickEvent?.title}
             </div>
             <p className="text-xs text-white/60 mt-1 mb-4">
-              {quickMatch.displayDate} · {VENUES[quickMatch.venueId].shortName}
+              {quickMatch
+                ? `${quickMatch.displayDate} · ${VENUES[quickMatch.venueId].shortName}`
+                : `${quickEvent?.dateText} · ${quickEvent?.venueName}, ${quickEvent?.city}`}
             </p>
 
             {done ? (
@@ -102,8 +123,8 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
             ) : (
               <form onSubmit={handleQuickSubmit} className="space-y-3">
                 <p className="text-xs text-white/75 leading-relaxed">
-                  {quickMatch.statusNote ??
-                    'Tickets for this match are not yet released. Enter your email or mobile number and we will notify you the moment sales open.'}
+                  {(quickMatch?.statusNote ?? quickEvent?.statusNote) ??
+                    'Tickets for this event are not yet released. Enter your email or mobile number and we will notify you the moment sales open.'}
                 </p>
                 <input
                   value={contact}
