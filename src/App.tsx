@@ -40,6 +40,7 @@ import {
 import { MatchCarousel } from './components/MatchCarousel';
 import { HolographicTicket } from './components/HolographicTicket';
 import { NotifyDrawer } from './components/NotifyDrawer';
+import { TixoraHome } from './components/TixoraHome';
 import { TeamCrest } from './components/TeamCrest';
 
 const MAX_SEATS = 6;
@@ -56,6 +57,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export function App() {
+  const [view, setView] = useState<'home' | 'explorer'>('home');
   const [activeTournament, setActiveTournament] = useState<TournamentId>('wpl');
   const [selectedMatch, setSelectedMatch] = useState<CricketMatch>(ALL_MATCHES[0]);
   const [stage, setStage] = useState<BookingStage>('MATCH_SELECT');
@@ -226,11 +228,31 @@ export function App() {
     else if (stage === 'TICKET_CONFIRM') setStage('SEAT_VIEW');
   };
 
+  const handleEnterExplorer = useCallback(
+    (tournament?: TournamentId, match?: CricketMatch) => {
+      if (match) {
+        setSelectedMatch(match);
+        setActiveTournament(match.tournament);
+      } else if (tournament) {
+        setActiveTournament(tournament);
+        const first = ALL_MATCHES.find((m) => m.tournament === tournament);
+        if (first) setSelectedMatch(first);
+      }
+      setSelectedStandId(null);
+      setSelectedBlockId(null);
+      setSelectedSeatIds([]);
+      setStage('MATCH_SELECT');
+      setView('explorer');
+    },
+    []
+  );
+
   const resetToHome = () => {
     setStage('MATCH_SELECT');
     setSelectedStandId(null);
     setSelectedBlockId(null);
     setSelectedSeatIds([]);
+    setView('home');
   };
 
   const rowSeatSummary = useMemo(() => {
@@ -249,10 +271,10 @@ export function App() {
 
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#07080d] text-white">
-      {/* FULL-SCREEN INTERACTIVE 3D STADIUM */}
+      {/* FULL-SCREEN INTERACTIVE 3D STADIUM (stays alive as ambient dusk canvas behind Home too!) */}
       <StadiumScene
         match={selectedMatch}
-        stage={stage}
+        stage={view === 'home' ? 'MATCH_SELECT' : stage}
         stands={stands}
         selectedStand={selectedStand}
         hoveredStandId={hoveredStandId}
@@ -270,15 +292,40 @@ export function App() {
         onProjectedLabels={setProjectedLabels}
       />
 
-      {/* Soft cinematic vignette */}
-      <div
-        className="fixed inset-0 pointer-events-none z-10"
-        style={{
-          background: 'radial-gradient(ellipse at center, transparent 48%, rgba(5,6,11,0.58) 100%)',
-        }}
-      />
+      {/* TIXORA LANDING HOME PAGE */}
+      <AnimatePresence>
+        {view === 'home' && (
+          <motion.div
+            key="tixora-home"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <TixoraHome
+              onEnterExplorer={handleEnterExplorer}
+              onQuickNotify={(m) => setQuickNotifyMatch(m)}
+              onOpenHub={() => setHubOpen(true)}
+              onOpenInfo={() => setInfoOpen(true)}
+              hubCount={hubBadgeCount}
+              savedAlertMatchIds={savedAlertMatchIds}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* TOP EDITORIAL HEADER BAR */}
+      {/* Soft cinematic vignette */}
+      {view === 'explorer' && (
+        <div
+          className="fixed inset-0 pointer-events-none z-10"
+          style={{
+            background: 'radial-gradient(ellipse at center, transparent 48%, rgba(5,6,11,0.58) 100%)',
+          }}
+        />
+      )}
+
+      {/* TOP EDITORIAL HEADER BAR (Explorer Mode) */}
+      {view === 'explorer' && (
       <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-7 safe-top flex items-center justify-between pointer-events-none">
         <button
           onClick={resetToHome}
@@ -338,9 +385,10 @@ export function App() {
           </button>
         </div>
       </header>
+      )}
 
       {/* FLOATING 3D STAND LABELS */}
-      {stage === 'STAND_SELECT' && (
+      {view === 'explorer' && stage === 'STAND_SELECT' && (
         <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden">
           {projectedLabels.stands.map((proj) => {
             if (!proj.visible) return null;
@@ -373,7 +421,7 @@ export function App() {
       )}
 
       {/* FLOATING 3D BLOCK LABELS */}
-      {stage === 'BLOCK_SELECT' && selectedStand && (
+      {view === 'explorer' && stage === 'BLOCK_SELECT' && selectedStand && (
         <div className="fixed inset-0 z-10 pointer-events-none overflow-hidden">
           {projectedLabels.blocks.map((proj) => {
             if (!proj.visible) return null;
@@ -410,7 +458,7 @@ export function App() {
       )}
 
       {/* SIDE ADJACENT BLOCK ARROWS */}
-      {stage === 'SEAT_SELECT' && (
+      {view === 'explorer' && stage === 'SEAT_SELECT' && (
         <>
           {adjacentBlocks.prev && (
             <button
@@ -440,7 +488,7 @@ export function App() {
       )}
 
       {/* STAGE 1: MATCH CAROUSEL */}
-      {stage === 'MATCH_SELECT' && (
+      {view === 'explorer' && stage === 'MATCH_SELECT' && (
         <MatchCarousel
           matches={ALL_MATCHES}
           activeTournament={activeTournament}
@@ -724,20 +772,20 @@ export function App() {
 
               <div className="space-y-3 text-xs text-white/75 leading-relaxed">
                 <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
-                  <div className="font-semibold text-emerald-300 mb-1">● TATA WPL 2027 (Tickets Live)</div>
+                  <div className="font-semibold text-emerald-300 mb-1">● TATA WPL 2027 (₹99 / ₹149 / ₹299)</div>
                   <p>
-                    Jan 14 – Feb 7, 2027 · 22 matches across BCA Stadium (Vadodara) &amp; Wankhede
-                    Stadium (Mumbai). Official booking via <strong>thumpN</strong> &amp; wplt20.com.
+                    Jan 14 – Feb 7, 2027 · Matches 1–20 live on <strong>thumpN</strong> across BCA
+                    Stadium (Vadodara) &amp; Wankhede Stadium (Mumbai). Eliminator &amp; Final are
+                    not yet listed on thumpN (marked Notify Me).
                   </p>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-white/5 border border-white/10">
                   <div className="font-semibold text-sky-300 mb-1">● Team India Home Season 2027</div>
                   <p>
-                    <strong>IND vs ZIM ODIs (Live):</strong> Jan 3 Kolkata, Jan 6 Hyderabad, Jan 9
-                    Mumbai via <strong>District</strong>.<br />
-                    <strong>IND vs AUS 5-Test BGT (Soon):</strong> Nagpur, Chennai, Guwahati, Ranchi
-                    &amp; Ahmedabad (Jan 21 – Mar 3, 2027).
+                    <strong>IND vs ZIM ODIs:</strong> 1st ODI Kolkata (<strong>₹500–₹1,500</strong>, Live on District),
+                    2nd ODI Hyderabad (<strong>Soon</strong>), 3rd ODI Mumbai (<strong>₹600–₹2,030</strong>, Live on District).<br />
+                    <strong>IND vs AUS 5-Test BGT (Soon):</strong> Typical Test slabs ₹100–₹1,000/day across Nagpur, Chennai, Guwahati, Ranchi &amp; Ahmedabad.
                   </p>
                 </div>
 
@@ -745,7 +793,7 @@ export function App() {
                   <div className="font-semibold text-amber-300 mb-1">● TATA IPL 2027 (Not Yet Released)</div>
                   <p>
                     Window confirmed: <strong>Mar 27 – May 30, 2027</strong> (74 matches, 10 teams).
-                    Full fixture list &amp; tickets are not yet published by BCCI. Set release alerts
+                    Fixtures &amp; official prices are not yet published by BCCI (estimated ₹800–₹3,500 league, ₹1,500–₹6,000 final). Set release alerts
                     with <strong>Notify Me</strong>!
                   </p>
                 </div>

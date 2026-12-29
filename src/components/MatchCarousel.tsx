@@ -343,13 +343,12 @@ export const MatchCarousel: React.FC<MatchCarouselProps> = ({
                   <div className="flex items-center justify-between pt-1">
                     {coming ? (
                       <div className="text-[11px] text-amber-200/85 font-medium">
-                        Est. from {formatINR(m.minPrice)}
+                        Est. {formatINR(m.minPrice)}–{formatINR(m.maxPrice)}
                       </div>
                     ) : (
                       <div className="text-xs text-white/55">
-                        from{' '}
-                        <span className="text-white font-semibold text-[13.5px]">
-                          {formatINR(m.minPrice)}
+                        <span className="text-white font-semibold text-[13px]">
+                          {formatINR(m.minPrice)}–{formatINR(m.maxPrice)}
                         </span>
                       </div>
                     )}

@@ -543,12 +543,24 @@ export interface CricketMatch {
   timeIST: string;
   venueId: VenueId;
   minPrice: number;
-  priceScale: number; // multiplier for tiers (e.g., 1 for WPL ₹99+, 3.5 for India/IPL ₹499+)
+  maxPrice: number;
+  /** Verified or estimated real stand slabs: [GeneralU, GeneralL, PremiumU, PremiumL, PavilionU, PavilionL, HospU, HospL] */
+  priceTiers: [number, number, number, number, number, number, number, number];
+  priceIsEstimate?: boolean;
   demand: number;
   officialUrl: string;
   fallbackPortalUrl: string;
   statusNote?: string;
 }
+
+const WPL_TIERS: [number, number, number, number, number, number, number, number] = [99, 149, 149, 299, 149, 299, 299, 299];
+const IND_KOL_TIERS: [number, number, number, number, number, number, number, number] = [500, 900, 900, 1200, 1200, 1500, 1200, 1500];
+const IND_HYD_TIERS: [number, number, number, number, number, number, number, number] = [500, 800, 800, 1200, 1200, 1500, 1500, 2000];
+const IND_MUM_TIERS: [number, number, number, number, number, number, number, number] = [600, 1015, 1015, 1500, 1015, 2030, 1500, 2030];
+const IND_TEST_TIERS: [number, number, number, number, number, number, number, number] = [200, 350, 350, 500, 500, 750, 750, 1000];
+const IND_TEST_GHY_TIERS: [number, number, number, number, number, number, number, number] = [100, 200, 200, 350, 350, 500, 500, 1000];
+const IPL_EST_TIERS: [number, number, number, number, number, number, number, number] = [800, 1200, 1200, 1800, 1800, 2500, 2500, 3500];
+const IPL_FINAL_EST_TIERS: [number, number, number, number, number, number, number, number] = [1500, 2000, 2000, 3000, 3000, 4500, 4500, 6000];
 
 export const WPL_OFFICIAL_URL = 'https://thumpn.com/hub/YMYE9M/tata-wpl-2027/tickets';
 export const WPL_PORTAL_URL = 'https://www.wplt20.com';
@@ -556,36 +568,34 @@ export const BCCI_PORTAL_URL = 'https://www.bcci.tv';
 export const DISTRICT_URL = 'https://www.district.in';
 export const IPL_PORTAL_URL = 'https://www.iplt20.com';
 
-// 1. TATA WPL 2027 (Exact verified direct match booking URLs on thumpn.com)
+// 1. TATA WPL 2027 (Exact verified official tiers: ₹99 / ₹149 / ₹299 & direct thumpn.com booking pages)
 const WPL_MATCHES: CricketMatch[] = [
-  { id: 'wpl-27-m01', tournament: 'wpl', formatLabel: 'T20', matchNumber: 1, stageLabel: 'Opener · Match 1', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'MI', dateISO: '2027-01-14T19:30:00+05:30', displayDate: 'Thu 14 Jan 2027', dayShort: '14 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.78, officialUrl: 'https://thumpn.com/event/YPSGTE/tata-wpl-2027-match-1-royal-challengers-bengaluru-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m02', tournament: 'wpl', formatLabel: 'T20', matchNumber: 2, stageLabel: 'Match 2', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'UPW', dateISO: '2027-01-15T19:30:00+05:30', displayDate: 'Fri 15 Jan 2027', dayShort: '15 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.42, officialUrl: 'https://thumpn.com/event/E2U22V/tata-wpl-2027-match-2-gujarat-giants-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m03', tournament: 'wpl', formatLabel: 'T20', matchNumber: 3, stageLabel: 'Match 3', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'RCB', dateISO: '2027-01-16T19:30:00+05:30', displayDate: 'Sat 16 Jan 2027', dayShort: '16 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.66, officialUrl: 'https://thumpn.com/event/9VZ2CD/tata-wpl-2027-match-3-delhi-capitals-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m04', tournament: 'wpl', formatLabel: 'T20', matchNumber: 4, stageLabel: 'Match 4', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'MI', dateISO: '2027-01-17T19:30:00+05:30', displayDate: 'Sun 17 Jan 2027', dayShort: '17 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.58, officialUrl: 'https://thumpn.com/event/VWHCAD/tata-wpl-2027-match-4-up-warriorz-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m05', tournament: 'wpl', formatLabel: 'T20', matchNumber: 5, stageLabel: 'Match 5', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'DC', dateISO: '2027-01-18T19:30:00+05:30', displayDate: 'Mon 18 Jan 2027', dayShort: '18 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.38, officialUrl: 'https://thumpn.com/event/S7BNJ8/tata-wpl-2027-match-5-gujarat-giants-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m06', tournament: 'wpl', formatLabel: 'T20', matchNumber: 6, stageLabel: 'Match 6', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'UPW', dateISO: '2027-01-19T19:30:00+05:30', displayDate: 'Tue 19 Jan 2027', dayShort: '19 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.54, officialUrl: 'https://thumpn.com/event/QXHBQS/tata-wpl-2027-match-6-royal-challengers-bengaluru-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m07', tournament: 'wpl', formatLabel: 'T20', matchNumber: 7, stageLabel: 'Match 7', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'MI', dateISO: '2027-01-20T19:30:00+05:30', displayDate: 'Wed 20 Jan 2027', dayShort: '20 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.56, officialUrl: 'https://thumpn.com/event/L9TM84/tata-wpl-2027-match-7-gujarat-giants-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m08', tournament: 'wpl', formatLabel: 'T20', matchNumber: 8, stageLabel: 'Match 8', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'DC', dateISO: '2027-01-21T19:30:00+05:30', displayDate: 'Thu 21 Jan 2027', dayShort: '21 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.36, officialUrl: 'https://thumpn.com/event/X6U68T/tata-wpl-2027-match-8-up-warriorz-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m09', tournament: 'wpl', formatLabel: 'T20', matchNumber: 9, stageLabel: 'Match 9', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'RCB', dateISO: '2027-01-22T19:30:00+05:30', displayDate: 'Fri 22 Jan 2027', dayShort: '22 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.62, officialUrl: 'https://thumpn.com/event/B47G7P/tata-wpl-2027-match-9-gujarat-giants-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m10', tournament: 'wpl', formatLabel: 'T20', matchNumber: 10, stageLabel: 'Match 10', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'MI', dateISO: '2027-01-23T19:30:00+05:30', displayDate: 'Sat 23 Jan 2027', dayShort: '23 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.64, officialUrl: 'https://thumpn.com/event/4UY8B2/tata-wpl-2027-match-10-delhi-capitals-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m11', tournament: 'wpl', formatLabel: 'T20', matchNumber: 11, stageLabel: 'Match 11', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'GG', dateISO: '2027-01-24T19:30:00+05:30', displayDate: 'Sun 24 Jan 2027', dayShort: '24 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, priceScale: 1, demand: 0.44, officialUrl: 'https://thumpn.com/event/P9GTTY/tata-wpl-2027-match-11-up-warriorz-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  // Leg 2 Mumbai
-  { id: 'wpl-27-m12', tournament: 'wpl', formatLabel: 'T20', matchNumber: 12, stageLabel: 'Mumbai Opener · M12', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'RCB', dateISO: '2027-01-26T19:30:00+05:30', displayDate: 'Tue 26 Jan 2027', dayShort: '26 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.81, officialUrl: 'https://thumpn.com/event/2GVFFK/tata-wpl-2027-match-12-mumbai-indians-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m13', tournament: 'wpl', formatLabel: 'T20', matchNumber: 13, stageLabel: 'Match 13', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'GG', dateISO: '2027-01-27T19:30:00+05:30', displayDate: 'Wed 27 Jan 2027', dayShort: '27 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.42, officialUrl: 'https://thumpn.com/event/9HZDCH/tata-wpl-2027-match-13-delhi-capitals-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m14', tournament: 'wpl', formatLabel: 'T20', matchNumber: 14, stageLabel: 'Match 14', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'UPW', dateISO: '2027-01-28T19:30:00+05:30', displayDate: 'Thu 28 Jan 2027', dayShort: '28 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.62, officialUrl: 'https://thumpn.com/event/3CLCVL/tata-wpl-2027-match-14-mumbai-indians-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m15', tournament: 'wpl', formatLabel: 'T20', matchNumber: 15, stageLabel: 'Match 15', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'DC', dateISO: '2027-01-29T19:30:00+05:30', displayDate: 'Fri 29 Jan 2027', dayShort: '29 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.69, officialUrl: 'https://thumpn.com/event/G6MY6J/tata-wpl-2027-match-15-royal-challengers-bengaluru-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m16', tournament: 'wpl', formatLabel: 'T20', matchNumber: 16, stageLabel: 'Match 16', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'GG', dateISO: '2027-01-30T19:30:00+05:30', displayDate: 'Sat 30 Jan 2027', dayShort: '30 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.67, officialUrl: 'https://thumpn.com/event/7K8GZT/tata-wpl-2027-match-16-mumbai-indians-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m17', tournament: 'wpl', formatLabel: 'T20', matchNumber: 17, stageLabel: 'Match 17', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'RCB', dateISO: '2027-01-31T19:30:00+05:30', displayDate: 'Sun 31 Jan 2027', dayShort: '31 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.65, officialUrl: 'https://thumpn.com/event/Y2EA4P/tata-wpl-2027-match-17-up-warriorz-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m18', tournament: 'wpl', formatLabel: 'T20', matchNumber: 18, stageLabel: 'Match 18', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'DC', dateISO: '2027-02-01T19:30:00+05:30', displayDate: 'Mon 01 Feb 2027', dayShort: '01 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.72, officialUrl: 'https://thumpn.com/event/JXMK9L/tata-wpl-2027-match-18-mumbai-indians-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m19', tournament: 'wpl', formatLabel: 'T20', matchNumber: 19, stageLabel: 'Match 19', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'GG', dateISO: '2027-02-02T19:30:00+05:30', displayDate: 'Tue 02 Feb 2027', dayShort: '02 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.59, officialUrl: 'https://thumpn.com/event/JXCELF/tata-wpl-2027-match-19-royal-challengers-bengaluru-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-m20', tournament: 'wpl', formatLabel: 'T20', matchNumber: 20, stageLabel: 'Match 20', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'UPW', dateISO: '2027-02-03T19:30:00+05:30', displayDate: 'Wed 03 Feb 2027', dayShort: '03 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, priceScale: 1, demand: 0.48, officialUrl: 'https://thumpn.com/event/M3CHKZ/tata-wpl-2027-match-20-delhi-capitals-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
-  { id: 'wpl-27-elim', tournament: 'wpl', formatLabel: 'T20', matchNumber: 21, stageLabel: 'Eliminator', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'thumpN', homeTeam: 'TBD', awayTeam: 'TBD', homeLabel: '2nd Place', awayLabel: '3rd Place', dateISO: '2027-02-05T19:30:00+05:30', displayDate: 'Fri 05 Feb 2027', dayShort: '05 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 149, priceScale: 1, demand: 0.76, officialUrl: WPL_OFFICIAL_URL, fallbackPortalUrl: WPL_OFFICIAL_URL, statusNote: 'Eliminator tickets are not yet listed on thumpN (only Matches 1–20 are currently open). Set an alert to get notified!' },
-  { id: 'wpl-27-final', tournament: 'wpl', formatLabel: 'T20', matchNumber: 22, stageLabel: 'Grand Final', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'thumpN', homeTeam: 'TBD', awayTeam: 'TBD', homeLabel: '1st Place', awayLabel: 'Elim. Winner', dateISO: '2027-02-07T19:30:00+05:30', displayDate: 'Sun 07 Feb 2027', dayShort: '07 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 299, priceScale: 1, demand: 0.85, officialUrl: WPL_OFFICIAL_URL, fallbackPortalUrl: WPL_OFFICIAL_URL, statusNote: 'Grand Final tickets are not yet listed on thumpN (only Matches 1–20 are currently open). Set an alert to get notified!' },
+  { id: 'wpl-27-m01', tournament: 'wpl', formatLabel: 'T20', matchNumber: 1, stageLabel: 'Opener · Match 1', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'MI', dateISO: '2027-01-14T19:30:00+05:30', displayDate: 'Thu 14 Jan 2027', dayShort: '14 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.78, officialUrl: 'https://thumpn.com/event/YPSGTE/tata-wpl-2027-match-1-royal-challengers-bengaluru-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m02', tournament: 'wpl', formatLabel: 'T20', matchNumber: 2, stageLabel: 'Match 2', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'UPW', dateISO: '2027-01-15T19:30:00+05:30', displayDate: 'Fri 15 Jan 2027', dayShort: '15 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.42, officialUrl: 'https://thumpn.com/event/E2U22V/tata-wpl-2027-match-2-gujarat-giants-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m03', tournament: 'wpl', formatLabel: 'T20', matchNumber: 3, stageLabel: 'Match 3', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'RCB', dateISO: '2027-01-16T19:30:00+05:30', displayDate: 'Sat 16 Jan 2027', dayShort: '16 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.66, officialUrl: 'https://thumpn.com/event/9VZ2CD/tata-wpl-2027-match-3-delhi-capitals-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m04', tournament: 'wpl', formatLabel: 'T20', matchNumber: 4, stageLabel: 'Match 4', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'MI', dateISO: '2027-01-17T19:30:00+05:30', displayDate: 'Sun 17 Jan 2027', dayShort: '17 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.58, officialUrl: 'https://thumpn.com/event/VWHCAD/tata-wpl-2027-match-4-up-warriorz-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m05', tournament: 'wpl', formatLabel: 'T20', matchNumber: 5, stageLabel: 'Match 5', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'DC', dateISO: '2027-01-18T19:30:00+05:30', displayDate: 'Mon 18 Jan 2027', dayShort: '18 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.38, officialUrl: 'https://thumpn.com/event/S7BNJ8/tata-wpl-2027-match-5-gujarat-giants-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m06', tournament: 'wpl', formatLabel: 'T20', matchNumber: 6, stageLabel: 'Match 6', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'UPW', dateISO: '2027-01-19T19:30:00+05:30', displayDate: 'Tue 19 Jan 2027', dayShort: '19 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.54, officialUrl: 'https://thumpn.com/event/QXHBQS/tata-wpl-2027-match-6-royal-challengers-bengaluru-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m07', tournament: 'wpl', formatLabel: 'T20', matchNumber: 7, stageLabel: 'Match 7', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'MI', dateISO: '2027-01-20T19:30:00+05:30', displayDate: 'Wed 20 Jan 2027', dayShort: '20 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.56, officialUrl: 'https://thumpn.com/event/L9TM84/tata-wpl-2027-match-7-gujarat-giants-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m08', tournament: 'wpl', formatLabel: 'T20', matchNumber: 8, stageLabel: 'Match 8', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'DC', dateISO: '2027-01-21T19:30:00+05:30', displayDate: 'Thu 21 Jan 2027', dayShort: '21 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.36, officialUrl: 'https://thumpn.com/event/X6U68T/tata-wpl-2027-match-8-up-warriorz-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m09', tournament: 'wpl', formatLabel: 'T20', matchNumber: 9, stageLabel: 'Match 9', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'GG', awayTeam: 'RCB', dateISO: '2027-01-22T19:30:00+05:30', displayDate: 'Fri 22 Jan 2027', dayShort: '22 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.62, officialUrl: 'https://thumpn.com/event/B47G7P/tata-wpl-2027-match-9-gujarat-giants-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m10', tournament: 'wpl', formatLabel: 'T20', matchNumber: 10, stageLabel: 'Match 10', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'MI', dateISO: '2027-01-23T19:30:00+05:30', displayDate: 'Sat 23 Jan 2027', dayShort: '23 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.64, officialUrl: 'https://thumpn.com/event/4UY8B2/tata-wpl-2027-match-10-delhi-capitals-vs-mumbai-indians', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m11', tournament: 'wpl', formatLabel: 'T20', matchNumber: 11, stageLabel: 'Match 11', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'GG', dateISO: '2027-01-24T19:30:00+05:30', displayDate: 'Sun 24 Jan 2027', dayShort: '24 Jan', timeIST: '7:30 PM IST', venueId: 'vadodara', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.44, officialUrl: 'https://thumpn.com/event/P9GTTY/tata-wpl-2027-match-11-up-warriorz-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m12', tournament: 'wpl', formatLabel: 'T20', matchNumber: 12, stageLabel: 'Mumbai Opener · M12', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'RCB', dateISO: '2027-01-26T19:30:00+05:30', displayDate: 'Tue 26 Jan 2027', dayShort: '26 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.81, officialUrl: 'https://thumpn.com/event/2GVFFK/tata-wpl-2027-match-12-mumbai-indians-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m13', tournament: 'wpl', formatLabel: 'T20', matchNumber: 13, stageLabel: 'Match 13', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'GG', dateISO: '2027-01-27T19:30:00+05:30', displayDate: 'Wed 27 Jan 2027', dayShort: '27 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.42, officialUrl: 'https://thumpn.com/event/9HZDCH/tata-wpl-2027-match-13-delhi-capitals-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m14', tournament: 'wpl', formatLabel: 'T20', matchNumber: 14, stageLabel: 'Match 14', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'UPW', dateISO: '2027-01-28T19:30:00+05:30', displayDate: 'Thu 28 Jan 2027', dayShort: '28 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.62, officialUrl: 'https://thumpn.com/event/3CLCVL/tata-wpl-2027-match-14-mumbai-indians-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m15', tournament: 'wpl', formatLabel: 'T20', matchNumber: 15, stageLabel: 'Match 15', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'DC', dateISO: '2027-01-29T19:30:00+05:30', displayDate: 'Fri 29 Jan 2027', dayShort: '29 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.69, officialUrl: 'https://thumpn.com/event/G6MY6J/tata-wpl-2027-match-15-royal-challengers-bengaluru-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m16', tournament: 'wpl', formatLabel: 'T20', matchNumber: 16, stageLabel: 'Match 16', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'GG', dateISO: '2027-01-30T19:30:00+05:30', displayDate: 'Sat 30 Jan 2027', dayShort: '30 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.67, officialUrl: 'https://thumpn.com/event/7K8GZT/tata-wpl-2027-match-16-mumbai-indians-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m17', tournament: 'wpl', formatLabel: 'T20', matchNumber: 17, stageLabel: 'Match 17', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'UPW', awayTeam: 'RCB', dateISO: '2027-01-31T19:30:00+05:30', displayDate: 'Sun 31 Jan 2027', dayShort: '31 Jan', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.65, officialUrl: 'https://thumpn.com/event/Y2EA4P/tata-wpl-2027-match-17-up-warriorz-vs-royal-challengers-bengaluru', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m18', tournament: 'wpl', formatLabel: 'T20', matchNumber: 18, stageLabel: 'Match 18', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'MI', awayTeam: 'DC', dateISO: '2027-02-01T19:30:00+05:30', displayDate: 'Mon 01 Feb 2027', dayShort: '01 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.72, officialUrl: 'https://thumpn.com/event/JXMK9L/tata-wpl-2027-match-18-mumbai-indians-vs-delhi-capitals', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m19', tournament: 'wpl', formatLabel: 'T20', matchNumber: 19, stageLabel: 'Match 19', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'RCB', awayTeam: 'GG', dateISO: '2027-02-02T19:30:00+05:30', displayDate: 'Tue 02 Feb 2027', dayShort: '02 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.59, officialUrl: 'https://thumpn.com/event/JXCELF/tata-wpl-2027-match-19-royal-challengers-bengaluru-vs-gujarat-giants', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-m20', tournament: 'wpl', formatLabel: 'T20', matchNumber: 20, stageLabel: 'Match 20', ticketStatus: 'live', ticketPartnerName: 'thumpN', homeTeam: 'DC', awayTeam: 'UPW', dateISO: '2027-02-03T19:30:00+05:30', displayDate: 'Wed 03 Feb 2027', dayShort: '03 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, demand: 0.48, officialUrl: 'https://thumpn.com/event/M3CHKZ/tata-wpl-2027-match-20-delhi-capitals-vs-up-warriorz', fallbackPortalUrl: WPL_OFFICIAL_URL },
+  { id: 'wpl-27-elim', tournament: 'wpl', formatLabel: 'T20', matchNumber: 21, stageLabel: 'Eliminator', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'thumpN', homeTeam: 'TBD', awayTeam: 'TBD', homeLabel: '2nd Place', awayLabel: '3rd Place', dateISO: '2027-02-05T19:30:00+05:30', displayDate: 'Fri 05 Feb 2027', dayShort: '05 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, priceIsEstimate: true, demand: 0.76, officialUrl: WPL_OFFICIAL_URL, fallbackPortalUrl: WPL_OFFICIAL_URL, statusNote: 'Eliminator tickets are not yet listed on thumpN (only Matches 1–20 are currently open). Set an alert to get notified!' },
+  { id: 'wpl-27-final', tournament: 'wpl', formatLabel: 'T20', matchNumber: 22, stageLabel: 'Grand Final', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'thumpN', homeTeam: 'TBD', awayTeam: 'TBD', homeLabel: '1st Place', awayLabel: 'Elim. Winner', dateISO: '2027-02-07T19:30:00+05:30', displayDate: 'Sun 07 Feb 2027', dayShort: '07 Feb', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 99, maxPrice: 299, priceTiers: WPL_TIERS, priceIsEstimate: true, demand: 0.85, officialUrl: WPL_OFFICIAL_URL, fallbackPortalUrl: WPL_OFFICIAL_URL, statusNote: 'Grand Final tickets are not yet listed on thumpN (only Matches 1–20 are currently open). Set an alert to get notified!' },
 ];
 
 // 2. TEAM INDIA HOME MATCHES IN INDIA (Jan – Mar 2027)
 const INDIA_MATCHES: CricketMatch[] = [
-  // IND vs ZIM 3-ODI Series (Verified direct District match pages)
   {
     id: 'ind-zim-odi-1',
     tournament: 'india',
@@ -601,8 +611,9 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '03 Jan',
     timeIST: '2:00 PM IST',
     venueId: 'kolkata',
-    minPrice: 900,
-    priceScale: 2.8,
+    minPrice: 500,
+    maxPrice: 1500,
+    priceTiers: IND_KOL_TIERS,
     demand: 0.72,
     officialUrl: 'https://www.district.in/events/muthoot-fincorp-series-1st-odi--india-vs-zimbabwe--kolkata-buy-tickets',
     fallbackPortalUrl: BCCI_PORTAL_URL,
@@ -623,7 +634,9 @@ const INDIA_MATCHES: CricketMatch[] = [
     timeIST: '2:00 PM IST',
     venueId: 'hyderabad',
     minPrice: 500,
-    priceScale: 2.8,
+    maxPrice: 2000,
+    priceTiers: IND_HYD_TIERS,
+    priceIsEstimate: true,
     demand: 0.64,
     officialUrl: DISTRICT_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
@@ -645,12 +658,12 @@ const INDIA_MATCHES: CricketMatch[] = [
     timeIST: '2:00 PM IST',
     venueId: 'mumbai',
     minPrice: 600,
-    priceScale: 3.0,
+    maxPrice: 2030,
+    priceTiers: IND_MUM_TIERS,
     demand: 0.78,
     officialUrl: 'https://www.district.in/events/muthoot-fincorp-series-3rd-odi--india-vs-zimbabwe--mumbai-buy-tickets',
     fallbackPortalUrl: BCCI_PORTAL_URL,
   },
-  // IND vs AUS 5-Test Border-Gavaskar Trophy (Coming Soon)
   {
     id: 'ind-aus-test-1',
     tournament: 'india',
@@ -667,12 +680,14 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '21 Jan',
     timeIST: '9:30 AM IST',
     venueId: 'nagpur',
-    minPrice: 400,
-    priceScale: 2.4,
+    minPrice: 200,
+    maxPrice: 1000,
+    priceTiers: IND_TEST_TIERS,
+    priceIsEstimate: true,
     demand: 0.68,
     officialUrl: BCCI_PORTAL_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
-    statusNote: 'Tickets for the Border-Gavaskar Trophy have not been released yet by BCCI/VCA.',
+    statusNote: 'Tickets for the Border-Gavaskar Trophy have not been released yet by BCCI/VCA. Prices shown are typical per-day Test slabs.',
   },
   {
     id: 'ind-aus-test-2',
@@ -690,8 +705,10 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '29 Jan',
     timeIST: '9:30 AM IST',
     venueId: 'chennai',
-    minPrice: 400,
-    priceScale: 2.4,
+    minPrice: 200,
+    maxPrice: 1000,
+    priceTiers: IND_TEST_TIERS,
+    priceIsEstimate: true,
     demand: 0.74,
     officialUrl: BCCI_PORTAL_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
@@ -713,12 +730,14 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '11 Feb',
     timeIST: '9:00 AM IST',
     venueId: 'guwahati',
-    minPrice: 350,
-    priceScale: 2.2,
+    minPrice: 100,
+    maxPrice: 1000,
+    priceTiers: IND_TEST_GHY_TIERS,
+    priceIsEstimate: true,
     demand: 0.62,
     officialUrl: BCCI_PORTAL_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
-    statusNote: 'Guwahati Test tickets are awaiting release by ACA/BCCI.',
+    statusNote: 'Guwahati Test tickets are awaiting release by ACA/BCCI (budget/student stands typically start near ₹50–₹100/day).',
   },
   {
     id: 'ind-aus-test-4',
@@ -736,8 +755,10 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '19 Feb',
     timeIST: '9:30 AM IST',
     venueId: 'ranchi',
-    minPrice: 350,
-    priceScale: 2.2,
+    minPrice: 200,
+    maxPrice: 1000,
+    priceTiers: IND_TEST_TIERS,
+    priceIsEstimate: true,
     demand: 0.66,
     officialUrl: BCCI_PORTAL_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
@@ -759,8 +780,10 @@ const INDIA_MATCHES: CricketMatch[] = [
     dayShort: '27 Feb',
     timeIST: '9:30 AM IST',
     venueId: 'ahmedabad',
-    minPrice: 500,
-    priceScale: 2.8,
+    minPrice: 200,
+    maxPrice: 1000,
+    priceTiers: IND_TEST_TIERS,
+    priceIsEstimate: true,
     demand: 0.79,
     officialUrl: BCCI_PORTAL_URL,
     fallbackPortalUrl: BCCI_PORTAL_URL,
@@ -770,262 +793,17 @@ const INDIA_MATCHES: CricketMatch[] = [
 
 // 3. TATA IPL 2027 (Window Confirmed: Mar 27 – May 30, 2027 · Tickets Not Yet Released)
 const IPL_MATCHES: CricketMatch[] = [
-  {
-    id: 'ipl-27-opener',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 1,
-    stageLabel: 'Season Opener · TBA',
-    isPlayoff: true,
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'RCB',
-    awayTeam: 'TBD',
-    awayLabel: 'Opponent TBA',
-    dateISO: '2027-03-27T19:30:00+05:30',
-    displayDate: 'Sat 27 Mar 2027 (Est.)',
-    dayShort: '27 Mar',
-    timeIST: '7:30 PM IST',
-    venueId: 'bengaluru',
-    minPrice: 800,
-    priceScale: 4.5,
-    demand: 0.86,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'IPL 2027 runs Mar 27 – May 30, 2027 (74 matches). Match-by-match fixtures & tickets are not yet released by BCCI.',
-  },
-  {
-    id: 'ipl-27-mi-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 2,
-    stageLabel: 'MI Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'BookMyShow / District',
-    homeTeam: 'MI',
-    awayTeam: 'CSK',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-03-29T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'mumbai',
-    minPrice: 999,
-    priceScale: 4.8,
-    demand: 0.88,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Wankhede IPL 2027 tickets are not yet released. Explore the 3D stands & set an alert!',
-  },
-  {
-    id: 'ipl-27-csk-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 3,
-    stageLabel: 'CSK Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'CSK Official',
-    homeTeam: 'CSK',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-02T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'chennai',
-    minPrice: 900,
-    priceScale: 4.6,
-    demand: 0.85,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Chepauk IPL 2027 tickets will go live after BCCI publishes the full fixture list.',
-  },
-  {
-    id: 'ipl-27-kkr-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 4,
-    stageLabel: 'KKR Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'KKR',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-04T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'kolkata',
-    minPrice: 750,
-    priceScale: 4.0,
-    demand: 0.78,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Eden Gardens IPL 2027 tickets have not been released yet.',
-  },
-  {
-    id: 'ipl-27-srh-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 5,
-    stageLabel: 'SRH Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'SRH',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-06T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'hyderabad',
-    minPrice: 700,
-    priceScale: 3.8,
-    demand: 0.74,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Uppal Stadium IPL 2027 tickets have not been released yet.',
-  },
-  {
-    id: 'ipl-27-gt-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 6,
-    stageLabel: 'GT Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'GT',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-08T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'ahmedabad',
-    minPrice: 700,
-    priceScale: 3.8,
-    demand: 0.7,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Narendra Modi Stadium IPL 2027 tickets are awaiting release.',
-  },
-  {
-    id: 'ipl-27-dc-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 7,
-    stageLabel: 'DC Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'DC',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-10T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'delhi',
-    minPrice: 800,
-    priceScale: 4.0,
-    demand: 0.73,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Arun Jaitley Stadium IPL 2027 tickets are not yet released.',
-  },
-  {
-    id: 'ipl-27-rr-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 8,
-    stageLabel: 'RR Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'RR',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-12T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'jaipur',
-    minPrice: 750,
-    priceScale: 3.9,
-    demand: 0.71,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'SMS Stadium Jaipur IPL 2027 tickets are not yet released.',
-  },
-  {
-    id: 'ipl-27-lsg-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 9,
-    stageLabel: 'LSG Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'LSG',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-14T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'lucknow',
-    minPrice: 650,
-    priceScale: 3.5,
-    demand: 0.68,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Ekana Stadium IPL 2027 tickets are not yet released.',
-  },
-  {
-    id: 'ipl-27-pbks-home',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 10,
-    stageLabel: 'PBKS Home Venue · TBA',
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'PBKS',
-    awayTeam: 'TBD',
-    awayLabel: 'Fixture TBA',
-    dateISO: '2027-04-16T19:30:00+05:30',
-    displayDate: 'Mar – May 2027',
-    dayShort: 'TBA',
-    timeIST: '7:30 PM IST',
-    venueId: 'mullanpur',
-    minPrice: 650,
-    priceScale: 3.5,
-    demand: 0.65,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'Mullanpur IPL 2027 tickets are not yet released.',
-  },
-  {
-    id: 'ipl-27-final',
-    tournament: 'ipl',
-    formatLabel: 'T20',
-    matchNumber: 74,
-    stageLabel: 'IPL Final · Venue TBA',
-    isPlayoff: true,
-    ticketStatus: 'coming_soon',
-    ticketPartnerName: 'Official IPL Partner',
-    homeTeam: 'TBD',
-    awayTeam: 'TBD',
-    homeLabel: 'Finalist 1',
-    awayLabel: 'Finalist 2',
-    dateISO: '2027-05-30T19:30:00+05:30',
-    displayDate: 'Sun 30 May 2027 (Est.)',
-    dayShort: '30 May',
-    timeIST: '7:30 PM IST',
-    venueId: 'ahmedabad',
-    minPrice: 1499,
-    priceScale: 6.0,
-    demand: 0.9,
-    officialUrl: IPL_PORTAL_URL,
-    fallbackPortalUrl: IPL_PORTAL_URL,
-    statusNote: 'IPL 2027 Grand Final venue & tickets will be confirmed by BCCI during the season.',
-  },
+  { id: 'ipl-27-opener', tournament: 'ipl', formatLabel: 'T20', matchNumber: 1, stageLabel: 'Season Opener · TBA', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'RCB', awayTeam: 'TBD', awayLabel: 'Opponent TBA', dateISO: '2027-03-27T19:30:00+05:30', displayDate: 'Sat 27 Mar 2027 (Est.)', dayShort: '27 Mar', timeIST: '7:30 PM IST', venueId: 'bengaluru', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.86, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'IPL 2027 runs Mar 27 – May 30, 2027 (74 matches). Match-by-match fixtures & tickets are not yet released by BCCI.' },
+  { id: 'ipl-27-mi-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 2, stageLabel: 'MI Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'BookMyShow / District', homeTeam: 'MI', awayTeam: 'CSK', awayLabel: 'Fixture TBA', dateISO: '2027-03-29T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'mumbai', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.88, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Wankhede IPL 2027 tickets are not yet released. Explore the 3D stands & set an alert!' },
+  { id: 'ipl-27-csk-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 3, stageLabel: 'CSK Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'CSK Official', homeTeam: 'CSK', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-02T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'chennai', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.85, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Chepauk IPL 2027 tickets will go live after BCCI publishes the full fixture list.' },
+  { id: 'ipl-27-kkr-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 4, stageLabel: 'KKR Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'KKR', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-04T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'kolkata', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.78, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Eden Gardens IPL 2027 tickets have not been released yet.' },
+  { id: 'ipl-27-srh-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 5, stageLabel: 'SRH Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'SRH', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-06T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'hyderabad', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.74, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Uppal Stadium IPL 2027 tickets have not been released yet.' },
+  { id: 'ipl-27-gt-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 6, stageLabel: 'GT Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'GT', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-08T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'ahmedabad', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.7, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Narendra Modi Stadium IPL 2027 tickets are awaiting release.' },
+  { id: 'ipl-27-dc-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 7, stageLabel: 'DC Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'DC', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-10T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'delhi', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.73, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Arun Jaitley Stadium IPL 2027 tickets are not yet released.' },
+  { id: 'ipl-27-rr-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 8, stageLabel: 'RR Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'RR', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-12T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'jaipur', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.71, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'SMS Stadium Jaipur IPL 2027 tickets are not yet released.' },
+  { id: 'ipl-27-lsg-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 9, stageLabel: 'LSG Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'LSG', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-14T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'lucknow', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.68, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Ekana Stadium IPL 2027 tickets are not yet released.' },
+  { id: 'ipl-27-pbks-home', tournament: 'ipl', formatLabel: 'T20', matchNumber: 10, stageLabel: 'PBKS Home Venue · TBA', ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'PBKS', awayTeam: 'TBD', awayLabel: 'Fixture TBA', dateISO: '2027-04-16T19:30:00+05:30', displayDate: 'Mar – May 2027', dayShort: 'TBA', timeIST: '7:30 PM IST', venueId: 'mullanpur', minPrice: 800, maxPrice: 3500, priceTiers: IPL_EST_TIERS, priceIsEstimate: true, demand: 0.65, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'Mullanpur IPL 2027 tickets are not yet released.' },
+  { id: 'ipl-27-final', tournament: 'ipl', formatLabel: 'T20', matchNumber: 74, stageLabel: 'IPL Final · Venue TBA', isPlayoff: true, ticketStatus: 'coming_soon', ticketPartnerName: 'Official IPL Partner', homeTeam: 'TBD', awayTeam: 'TBD', homeLabel: 'Finalist 1', awayLabel: 'Finalist 2', dateISO: '2027-05-30T19:30:00+05:30', displayDate: 'Sun 30 May 2027 (Est.)', dayShort: '30 May', timeIST: '7:30 PM IST', venueId: 'ahmedabad', minPrice: 1500, maxPrice: 6000, priceTiers: IPL_FINAL_EST_TIERS, priceIsEstimate: true, demand: 0.9, officialUrl: IPL_PORTAL_URL, fallbackPortalUrl: IPL_PORTAL_URL, statusNote: 'IPL 2027 Grand Final venue & tickets will be confirmed by BCCI during the season.' },
 ];
 
 export const ALL_MATCHES: CricketMatch[] = [...WPL_MATCHES, ...INDIA_MATCHES, ...IPL_MATCHES];
@@ -1126,50 +904,33 @@ export function hashString(str: string): number {
   return Math.abs(h) + 1;
 }
 
-function roundPrice(val: number): number {
-  if (val < 150) return 99;
-  if (val < 220) return 149;
-  if (val < 400) return 299;
-  if (val < 600) return 499;
-  return Math.round(val / 50) * 50 - 1;
-}
-
 export function getVenueStands(venueId: VenueId, match: CricketMatch): StandConfig[] {
   const venue = VENUES[venueId];
   const list = venue.standsMeta;
   const standSpan = (Math.PI * 2) / list.length;
   const gap = 0.045;
-  const playoffBoost = match.isPlayoff ? 1.25 : 1.0;
+  const [genU, genL, premU, premL, pavU, pavL, hospU, hospL] = match.priceTiers;
 
   return list.map((meta, idx) => {
     const startAngle = -Math.PI / 2 - standSpan / 2 + idx * standSpan + gap / 2;
     const endAngle = startAngle + standSpan - gap;
 
-    const baseUpper =
-      meta.category === 'Hospitality'
-        ? 999
-        : meta.category === 'Pavilion'
-        ? 499
-        : meta.category === 'Premium'
-        ? 149
-        : 99;
-    const baseLower =
-      meta.category === 'Hospitality'
-        ? 2499
-        : meta.category === 'Pavilion'
-        ? 1499
-        : meta.category === 'Premium'
-        ? 499
-        : 299;
-
     const upperPrice =
-      match.tournament === 'wpl' && !match.isPlayoff
-        ? baseUpper
-        : roundPrice(baseUpper * match.priceScale * playoffBoost * (baseUpper === 99 ? 1.25 : 1));
+      meta.category === 'Hospitality'
+        ? hospU
+        : meta.category === 'Pavilion'
+        ? pavU
+        : meta.category === 'Premium'
+        ? premU
+        : genU;
     const lowerPrice =
-      match.tournament === 'wpl' && !match.isPlayoff
-        ? baseLower
-        : roundPrice(baseLower * Math.max(1, match.priceScale * 0.72) * playoffBoost);
+      meta.category === 'Hospitality'
+        ? hospL
+        : meta.category === 'Pavilion'
+        ? pavL
+        : meta.category === 'Premium'
+        ? premL
+        : genL;
 
     const blocks: BlockConfig[] = [];
     const upperCodes = ['201', '202', '203'];
@@ -1185,7 +946,7 @@ export function getVenueStands(venueId: VenueId, match: CricketMatch): StandConf
         rowStart: 1,
         rows: 7,
         seatsPerRow: 14,
-        price: Math.max(match.minPrice, upperPrice),
+        price: upperPrice,
         gate: meta.gate,
       });
     });
@@ -1200,7 +961,7 @@ export function getVenueStands(venueId: VenueId, match: CricketMatch): StandConf
         rowStart: 8,
         rows: 7,
         seatsPerRow: 14,
-        price: Math.max(upperPrice + 100, lowerPrice),
+        price: lowerPrice,
         gate: meta.gate,
       });
     });
@@ -1213,8 +974,8 @@ export function getVenueStands(venueId: VenueId, match: CricketMatch): StandConf
       tierLabel: meta.tierLabel,
       startAngle,
       endAngle,
-      priceMin: Math.min(...blocks.map((b) => b.price)),
-      priceMax: Math.max(...blocks.map((b) => b.price)),
+      priceMin: Math.min(upperPrice, lowerPrice),
+      priceMax: Math.max(upperPrice, lowerPrice),
       category: meta.category,
       blocks,
     };
