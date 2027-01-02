@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TEAMS, type TeamId } from '../data/tixoraData';
 
 interface TeamCrestProps {
@@ -7,9 +7,44 @@ interface TeamCrestProps {
   className?: string;
 }
 
+/** Verified official public Wikimedia SVG logos for teams where available. */
+const OFFICIAL_LOGO_URLS: Partial<Record<TeamId, string>> = {
+  RCB: 'https://upload.wikimedia.org/wikipedia/en/d/d4/Royal_Challengers_Bengaluru_Logo.svg',
+  MI: 'https://upload.wikimedia.org/wikipedia/en/c/cd/Mumbai_Indians_Logo.svg',
+  CSK: 'https://upload.wikimedia.org/wikipedia/en/2/2b/Chennai_Super_Kings_Logo.svg',
+  KKR: 'https://upload.wikimedia.org/wikipedia/en/4/4c/Kolkata_Knight_Riders_Logo.svg',
+  IND: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Board_of_Control_for_Cricket_in_India_Logo_%282024%29.svg',
+};
+
 export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, className = '' }) => {
   const team = TEAMS[teamId];
   const isIndia = teamId === 'IND';
+  const officialUrl = OFFICIAL_LOGO_URLS[teamId];
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (officialUrl && !imgFailed) {
+    return (
+      <div
+        className={`relative inline-flex items-center justify-center rounded-full shrink-0 select-none overflow-hidden shadow-md bg-white/95 p-[3px] ${className}`}
+        style={{
+          width: size,
+          height: size,
+          border: `1.5px solid ${team.accent}aa`,
+          boxShadow: `0 0 14px ${team.primary}55`,
+        }}
+        title={team.name}
+      >
+        <img
+          src={officialUrl}
+          alt={`${team.name} logo`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain rounded-full"
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -25,7 +60,6 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, classNa
       }}
       title={team.name}
     >
-      {/* Subtle diagonal gloss */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -33,8 +67,6 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, classNa
             'linear-gradient(135deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 48%)',
         }}
       />
-
-      {/* Tricolor top arc for Team India */}
       {isIndia && (
         <div
           className="absolute inset-x-0 top-0 h-[4px]"
@@ -43,7 +75,6 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, classNa
           }}
         />
       )}
-
       <svg
         width={size * 0.72}
         height={size * 0.72}
@@ -62,12 +93,7 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, classNa
         {(teamId === 'MI' || teamId === 'IND') && (
           <>
             <circle cx="12" cy="12" r="7.5" stroke={team.accent} strokeWidth="1.5" />
-            <path
-              d="M12 4.5V19.5M4.5 12H19.5"
-              stroke={team.accent}
-              strokeWidth="1.1"
-              opacity="0.65"
-            />
+            <path d="M12 4.5V19.5M4.5 12H19.5" stroke={team.accent} strokeWidth="1.1" opacity="0.65" />
           </>
         )}
         {(teamId === 'DC' || teamId === 'KKR' || teamId === 'GT' || teamId === 'LSG') && (
@@ -95,7 +121,6 @@ export const TeamCrest: React.FC<TeamCrestProps> = ({ teamId, size = 32, classNa
           />
         )}
       </svg>
-
       <span
         className="absolute font-display font-extrabold tracking-tighter text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]"
         style={{

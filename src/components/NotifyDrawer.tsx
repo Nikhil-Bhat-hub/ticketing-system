@@ -3,11 +3,14 @@ import { motion } from 'framer-motion';
 import { Bell, CheckCircle2, ExternalLink, Ticket, Trash2, X } from 'lucide-react';
 import { formatINR, TEAMS, VENUES, type CricketMatch, type SavedAlert, type SavedPass } from '../data/tixoraData';
 import type { LiveEvent } from '../data/liveEventsData';
+import type { MovieItem } from '../data/moviesData';
 
 interface NotifyDrawerProps {
   mode: 'quick-alert' | 'hub';
   quickMatch?: CricketMatch | null;
   quickEvent?: LiveEvent | null;
+  quickMovie?: MovieItem | null;
+  defaultContact?: string;
   alerts: SavedAlert[];
   passes: SavedPass[];
   onClose: () => void;
@@ -20,6 +23,8 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
   mode,
   quickMatch,
   quickEvent,
+  quickMovie,
+  defaultContact = '',
   alerts,
   passes,
   onClose,
@@ -28,7 +33,7 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
   onDeletePass,
 }) => {
   const [tab, setTab] = useState<'alerts' | 'passes'>(alerts.length > 0 || passes.length === 0 ? 'alerts' : 'passes');
-  const [contact, setContact] = useState('');
+  const [contact, setContact] = useState(defaultContact);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(false);
 
@@ -63,6 +68,16 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
         contact: val,
         createdAt: new Date().toISOString(),
       });
+    } else if (quickMovie) {
+      onSaveAlert({
+        id: `${quickMovie.id}-${Date.now()}`,
+        matchId: quickMovie.id,
+        matchTitle: quickMovie.title,
+        venueName: 'Indian Cinemas (3D)',
+        dateText: quickMovie.releaseDate,
+        contact: val,
+        createdAt: new Date().toISOString(),
+      });
     } else {
       return;
     }
@@ -93,7 +108,7 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
           <X className="w-4 h-4" />
         </button>
 
-        {mode === 'quick-alert' && (quickMatch || quickEvent) ? (
+        {mode === 'quick-alert' && (quickMatch || quickEvent || quickMovie) ? (
           <div>
             <div className="inline-flex items-center gap-1.5 text-[10.5px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 mb-3">
               <Bell className="w-3 h-3" />
@@ -104,12 +119,14 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
                 ? `${quickMatch.homeLabel ?? TEAMS[quickMatch.homeTeam].name} vs ${
                     quickMatch.awayLabel ?? TEAMS[quickMatch.awayTeam].name
                   }`
-                : quickEvent?.title}
+                : quickEvent?.title ?? quickMovie?.title}
             </div>
             <p className="text-xs text-white/60 mt-1 mb-4">
               {quickMatch
                 ? `${quickMatch.displayDate} · ${VENUES[quickMatch.venueId].shortName}`
-                : `${quickEvent?.dateText} · ${quickEvent?.venueName}, ${quickEvent?.city}`}
+                : quickEvent
+                ? `${quickEvent.dateText} · ${quickEvent.venueName}, ${quickEvent.city}`
+                : `${quickMovie?.releaseDate} · ${quickMovie?.language}`}
             </p>
 
             {done ? (
@@ -124,7 +141,7 @@ export const NotifyDrawer: React.FC<NotifyDrawerProps> = ({
               <form onSubmit={handleQuickSubmit} className="space-y-3">
                 <p className="text-xs text-white/75 leading-relaxed">
                   {(quickMatch?.statusNote ?? quickEvent?.statusNote) ??
-                    'Tickets for this event are not yet released. Enter your email or mobile number and we will notify you the moment sales open.'}
+                    'Advance bookings for this release are not open yet. Enter your email or mobile number and we will notify you the moment tickets go live.'}
                 </p>
                 <input
                   value={contact}

@@ -5,24 +5,30 @@ import {
   Bell,
   Compass,
   ExternalLink,
+  Film,
   Laugh,
+  LogOut,
   Mic2,
   Music,
   ShieldCheck,
   Sparkles,
   Trophy,
+  User,
 } from 'lucide-react';
 import {
-  ALL_MATCHES,
   BCCI_PORTAL_URL,
   DISTRICT_URL,
   IPL_PORTAL_URL,
   WPL_OFFICIAL_URL,
   WPL_PORTAL_URL,
 } from '../data/tixoraData';
-import { LIVE_EVENTS, type EventCategory } from '../data/liveEventsData';
+import type { EventCategory } from '../data/liveEventsData';
+import type { TixoraUser } from './AuthModal';
 
 interface TixoraHomeProps {
+  user: TixoraUser | null;
+  onOpenAuth: () => void;
+  onLogout: () => void;
   onExploreCategory: (category: 'all' | EventCategory) => void;
   onEnter3DSports: () => void;
   onOpenHub: () => void;
@@ -31,22 +37,20 @@ interface TixoraHomeProps {
 }
 
 export const TixoraHome: React.FC<TixoraHomeProps> = ({
+  user,
+  onOpenAuth,
+  onLogout,
   onExploreCategory,
   onEnter3DSports,
   onOpenHub,
   onOpenInfo,
   hubCount,
 }) => {
-  const sportsCount = ALL_MATCHES.length;
-  const concertsCount = LIVE_EVENTS.filter((e) => e.category === 'concerts').length;
-  const comedyCount = LIVE_EVENTS.filter((e) => e.category === 'comedy').length;
-  const festivalsCount = LIVE_EVENTS.filter((e) => e.category === 'festivals').length;
-
   const categories: Array<{
     id: EventCategory;
     label: string;
     subtitle: string;
-    count: number;
+    ctaLabel: string;
     icon: React.ElementType;
     gradient: string;
     iconTint: string;
@@ -54,8 +58,8 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
     {
       id: 'sports',
       label: 'Sports',
-      subtitle: 'WPL, Team India & IPL · Interactive 3D stadiums',
-      count: sportsCount,
+      subtitle: 'WPL, Team India & IPL · 3D outdoor stadiums',
+      ctaLabel: 'Browse Sports',
       icon: Trophy,
       gradient: 'from-blue-500/22 via-sky-500/10 to-transparent',
       iconTint: 'text-sky-300 bg-sky-500/15 border-sky-400/25',
@@ -63,8 +67,8 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
     {
       id: 'concerts',
       label: 'Concerts',
-      subtitle: 'Outdoor stadiums & indoor arena music tours',
-      count: concertsCount,
+      subtitle: 'Outdoor stadiums & 3D indoor arena tours',
+      ctaLabel: 'Browse Concerts',
       icon: Music,
       gradient: 'from-purple-500/22 via-pink-500/10 to-transparent',
       iconTint: 'text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-400/25',
@@ -72,8 +76,8 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
     {
       id: 'comedy',
       label: 'Stand-Up & Comedy',
-      subtitle: 'Indoor domes, auditoriums & arena comedy tours',
-      count: comedyCount,
+      subtitle: 'Indoor domes, auditoriums & arena shows',
+      ctaLabel: 'Browse Comedy',
       icon: Laugh,
       gradient: 'from-amber-500/22 via-orange-500/10 to-transparent',
       iconTint: 'text-amber-300 bg-amber-500/15 border-amber-400/25',
@@ -81,11 +85,20 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
     {
       id: 'festivals',
       label: 'Festivals',
-      subtitle: 'Mega weekend live grounds & EDM showcases',
-      count: festivalsCount,
+      subtitle: 'Mega live weekends & open-air stages',
+      ctaLabel: 'Browse Festivals',
       icon: Mic2,
       gradient: 'from-emerald-500/22 via-cyan-500/10 to-transparent',
       iconTint: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/25',
+    },
+    {
+      id: 'movies',
+      label: 'Movies',
+      subtitle: 'Real Indian theaters with unique 3D seat views',
+      ctaLabel: 'Browse Movies',
+      icon: Film,
+      gradient: 'from-rose-500/22 via-indigo-500/10 to-transparent',
+      iconTint: 'text-rose-300 bg-rose-500/15 border-rose-400/25',
     },
   ];
 
@@ -98,7 +111,7 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
             Tix<span className="text-sky-400">ora</span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {categories.map((c) => (
               <button
                 key={c.id}
@@ -124,17 +137,45 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
               </span>
             )}
           </button>
+
+          {user ? (
+            <div className="glass-panel h-9 pl-2 pr-2 rounded-full inline-flex items-center gap-2 text-xs">
+              <span className="w-6 h-6 rounded-full bg-blue-600 text-white font-bold text-[10.5px] inline-flex items-center justify-center">
+                {user.name[0]?.toUpperCase()}
+              </span>
+              <span className="hidden sm:inline font-medium text-white/90 max-w-[100px] truncate">
+                {user.name.split(' ')[0]}
+              </span>
+              <button
+                onClick={onLogout}
+                className="text-white/50 hover:text-rose-300 p-0.5 cursor-pointer"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="glass-panel h-9 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white hover:bg-white/12 transition cursor-pointer"
+            >
+              <User className="w-3.5 h-3.5 text-sky-300" />
+              <span>Sign In</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenInfo}
-            className="glass-panel h-9 px-3 rounded-full text-xs font-medium text-white/80 hover:text-white hover:bg-white/12 transition cursor-pointer"
+            className="glass-panel h-9 px-3 rounded-full text-xs font-medium text-white/80 hover:text-white hover:bg-white/12 transition cursor-pointer hidden sm:inline-flex items-center"
           >
             Info
           </button>
         </div>
       </header>
 
-      {/* Clean Focused Hero (No show dump on home page!) */}
-      <main className="w-full max-w-[1160px] mx-auto px-4 sm:px-8 py-12 sm:py-16 flex-1 flex flex-col justify-center gap-12 sm:gap-14">
+      {/* Clean Focused Hero */}
+      <main className="w-full max-w-[1260px] mx-auto px-4 sm:px-8 py-12 sm:py-16 flex-1 flex flex-col justify-center gap-12 sm:gap-14">
         <section className="flex flex-col items-center text-center max-w-2xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -161,8 +202,8 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
             transition={{ delay: 0.12, duration: 0.45 }}
             className="mt-4 text-sm sm:text-base md:text-lg text-white/75 leading-relaxed max-w-lg"
           >
-            Sports, stadium concerts, stand-up comedy &amp; live festivals across India — with
-            interactive 3D seat previews and direct official booking.
+            Sports, stadium concerts, stand-up comedy, festivals &amp; iconic movie theaters across
+            India — previewed in interactive 3D before you book.
           </motion.p>
 
           <motion.div
@@ -190,8 +231,8 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
           </motion.div>
         </section>
 
-        {/* 4 Sleek Category Gateways */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        {/* 5 Clean Category Gateways (no numbers!) */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
           {categories.map((cat, idx) => (
             <motion.button
               key={cat.id}
@@ -206,42 +247,35 @@ export const TixoraHome: React.FC<TixoraHomeProps> = ({
               />
 
               <div className="relative z-10">
-                <div className="flex items-center justify-between mb-4">
-                  <div
-                    className={`w-10 h-10 rounded-2xl border inline-flex items-center justify-center ${cat.iconTint}`}
-                  >
-                    <cat.icon className="w-5 h-5" />
-                  </div>
-                  <span className="text-[11px] font-semibold text-white/60 bg-white/8 px-2.5 py-0.5 rounded-full">
-                    {cat.count} events
-                  </span>
+                <div
+                  className={`w-10 h-10 rounded-2xl border inline-flex items-center justify-center mb-4 ${cat.iconTint}`}
+                >
+                  <cat.icon className="w-5 h-5" />
                 </div>
                 <h2 className="font-display font-bold text-lg text-white">{cat.label}</h2>
                 <p className="text-xs text-white/60 mt-1 leading-relaxed">{cat.subtitle}</p>
               </div>
 
               <div className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-sky-300 group-hover:translate-x-0.5 transition">
-                <span>Browse {cat.label}</span>
+                <span>{cat.ctaLabel}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </motion.button>
           ))}
         </section>
 
-        {/* Minimal Trust Strip */}
         <section className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[11px] sm:text-xs text-white/50">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             Direct Official Partner Links
           </span>
           <span>•</span>
-          <span>Indoor &amp; Outdoor Indian Stadiums</span>
+          <span>3D Outdoor Stadiums, Indoor Arenas &amp; Real Cinemas</span>
           <span>•</span>
           <span>Instant Release Alerts</span>
         </section>
       </main>
 
-      {/* Clean Compact Footer */}
       <footer className="px-4 sm:px-8 py-5 border-t border-white/8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/45">
         <div>
           <span className="font-display font-semibold text-white/80">Tixora</span> · Seamless Ticketing Experience

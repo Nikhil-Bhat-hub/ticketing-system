@@ -1,9 +1,9 @@
-export type EventCategory = 'sports' | 'concerts' | 'comedy' | 'festivals';
+export type EventCategory = 'sports' | 'concerts' | 'comedy' | 'festivals' | 'movies';
 export type VenueSetting = 'Outdoor Stadium' | 'Indoor Arena' | 'Open-Air Ground' | 'Auditorium';
 
 export interface LiveEvent {
   id: string;
-  category: Exclude<EventCategory, 'sports'>;
+  category: 'concerts' | 'comedy' | 'festivals';
   title: string;
   subtitle: string;
   dateText: string;
@@ -17,6 +17,7 @@ export interface LiveEvent {
   ticketStatus: 'live' | 'coming_soon';
   partnerName: string;
   bookingUrl: string;
+  bannerUrl?: string;
   accentFrom: string;
   accentTo: string;
   tag?: string;
@@ -41,6 +42,7 @@ export const LIVE_EVENTS: LiveEvent[] = [
     ticketStatus: 'live',
     partnerName: 'Team Innovation / thumpN',
     bookingUrl: 'https://www.teaminnovation.co.in/upcoming-show/arijit-singh-india-tour-2027.html',
+    bannerUrl: 'https://www.teaminnovation.co.in/Images/upcoming-events/arijit_singh_16x9.webp',
     accentFrom: '#2563eb',
     accentTo: '#7c3aed',
     tag: 'Stadium Tour',
@@ -154,6 +156,7 @@ export const LIVE_EVENTS: LiveEvent[] = [
     ticketStatus: 'live',
     partnerName: 'thumpN',
     bookingUrl: 'https://thumpn.com/event/YYHB8E/arijit-singh-india-tour-delhi',
+    bannerUrl: 'https://media.thumpn.com/cdn-cgi/image/width=900,quality=80,format=auto,fit=cover/tour/tor-VEVCFY/tor-vevcfy-c8725567.webp',
     accentFrom: '#0284c7',
     accentTo: '#6366f1',
     tag: 'Direct Booking',
@@ -231,6 +234,7 @@ export const LIVE_EVENTS: LiveEvent[] = [
     ticketStatus: 'live',
     partnerName: 'BookMyShow',
     bookingUrl: 'https://in.bookmyshow.com/events/kisi-ko-batana-mat/ET00525826',
+    bannerUrl: 'https://assets-in.bmscdn.com/nmcms/events/banner/desktop/media-desktop-kisi-ko-batana-mat-by-anubhav-singh-bassi-0-2026-10-1-t-12-47-9.jpg',
     accentFrom: '#f59e0b',
     accentTo: '#ea580c',
     tag: 'Bestseller',
@@ -313,6 +317,7 @@ export const LIVE_EVENTS: LiveEvent[] = [
     ticketStatus: 'live',
     partnerName: 'BookMyShow',
     bookingUrl: 'https://www.lollaindia.com',
+    bannerUrl: 'https://assets-in.bmscdn.com/nmcms/events/banner/desktop/media-desktop-lollapalooza-india-2027-0-2026-12-18-t-12-36-13.jpg',
     accentFrom: '#ec4899',
     accentTo: '#f59e0b',
     tag: '2-Day Festival',

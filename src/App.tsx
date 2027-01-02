@@ -42,12 +42,17 @@ import { HolographicTicket } from './components/HolographicTicket';
 import { NotifyDrawer } from './components/NotifyDrawer';
 import { TixoraHome } from './components/TixoraHome';
 import { ExplorePage } from './components/ExplorePage';
+import { IndoorArenaScene } from './components/IndoorArenaScene';
+import { CinemaScene } from './components/CinemaScene';
+import { AuthModal, type TixoraUser } from './components/AuthModal';
 import { TeamCrest } from './components/TeamCrest';
 import type { EventCategory, LiveEvent } from './data/liveEventsData';
+import type { MovieItem } from './data/moviesData';
 
 const MAX_SEATS = 6;
 const ALERTS_STORAGE_KEY = 'tixora_saved_alerts_v1';
 const PASSES_STORAGE_KEY = 'tixora_saved_passes_v1';
+const USER_STORAGE_KEY = 'tixora_user_v1';
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -59,9 +64,22 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 }
 
 export function App() {
-  const [view, setView] = useState<'home' | 'explore' | 'explorer'>('home');
+  const [view, setView] = useState<'home' | 'explore' | 'explorer' | 'arena3d' | 'cinema3d'>('home');
   const [exploreCategory, setExploreCategory] = useState<'all' | EventCategory>('all');
   const [activeTournament, setActiveTournament] = useState<TournamentId>('wpl');
+  const [activeArenaEvent, setActiveArenaEvent] = useState<LiveEvent | null>(null);
+  const [activeMovie, setActiveMovie] = useState<MovieItem | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [user, setUser] = useState<TixoraUser | null>(() => loadFromStorage(USER_STORAGE_KEY, null));
+
+  useEffect(() => {
+    try {
+      if (user) localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+      else localStorage.removeItem(USER_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }, [user]);
   const [selectedMatch, setSelectedMatch] = useState<CricketMatch>(ALL_MATCHES[0]);
   const [stage, setStage] = useState<BookingStage>('MATCH_SELECT');
   const [selectedStandId, setSelectedStandId] = useState<string | null>(null);
@@ -75,6 +93,7 @@ export function App() {
   const [hubOpen, setHubOpen] = useState(false);
   const [quickNotifyMatch, setQuickNotifyMatch] = useState<CricketMatch | null>(null);
   const [quickNotifyEvent, setQuickNotifyEvent] = useState<LiveEvent | null>(null);
+  const [quickNotifyMovie, setQuickNotifyMovie] = useState<MovieItem | null>(null);
 
   const [alerts, setAlerts] = useState<SavedAlert[]>(() => loadFromStorage(ALERTS_STORAGE_KEY, []));
   const [passes, setPasses] = useState<SavedPass[]>(() => loadFromStorage(PASSES_STORAGE_KEY, []));
@@ -307,6 +326,9 @@ export function App() {
             transition={{ duration: 0.3 }}
           >
             <TixoraHome
+              user={user}
+              onOpenAuth={() => setAuthOpen(true)}
+              onLogout={() => setUser(null)}
               onExploreCategory={(cat) => {
                 setExploreCategory(cat);
                 setView('explore');
@@ -331,17 +353,51 @@ export function App() {
             transition={{ duration: 0.28 }}
           >
             <ExplorePage
+              user={user}
+              onOpenAuth={() => setAuthOpen(true)}
+              onLogout={() => setUser(null)}
               initialCategory={exploreCategory}
               onBackHome={() => setView('home')}
               onOpen3DMatch={(m) => handleEnterExplorer(m.tournament, m)}
+              onOpen3DArena={(ev) => {
+                setActiveArenaEvent(ev);
+                setView('arena3d');
+              }}
+              onOpen3DCinema={(mv) => {
+                setActiveMovie(mv);
+                setView('cinema3d');
+              }}
               onQuickNotifyMatch={(m) => setQuickNotifyMatch(m)}
               onQuickNotifyEvent={(ev) => setQuickNotifyEvent(ev)}
+              onQuickNotifyMovie={(mv) => setQuickNotifyMovie(mv)}
               onOpenHub={() => setHubOpen(true)}
               onOpenInfo={() => setInfoOpen(true)}
               hubCount={hubBadgeCount}
               savedAlertMatchIds={savedAlertMatchIds}
             />
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 3D INDOOR ARENA / CONCERT / COMEDY VIEW */}
+      <AnimatePresence>
+        {view === 'arena3d' && activeArenaEvent && (
+          <IndoorArenaScene
+            event={activeArenaEvent}
+            onBack={() => setView('explore')}
+            onNotify={(ev) => setQuickNotifyEvent(ev)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* 3D REAL INDIAN THEATER VIEW (6 Unique Architectural Halls) */}
+      <AnimatePresence>
+        {view === 'cinema3d' && activeMovie && (
+          <CinemaScene
+            movie={activeMovie}
+            onBack={() => setView('explore')}
+            onNotify={(mv) => setQuickNotifyMovie(mv)}
+          />
         )}
       </AnimatePresence>
 
@@ -750,19 +806,32 @@ export function App() {
         )}
       </AnimatePresence>
 
+      {/* AUTH SIGN-IN MODAL */}
+      <AnimatePresence>
+        {authOpen && (
+          <AuthModal
+            onClose={() => setAuthOpen(false)}
+            onLogin={(u) => setUser(u)}
+          />
+        )}
+      </AnimatePresence>
+
       {/* QUICK NOTIFY MODAL OR MY HUB DRAWER */}
       <AnimatePresence>
-        {(hubOpen || quickNotifyMatch || quickNotifyEvent) && (
+        {(hubOpen || quickNotifyMatch || quickNotifyEvent || quickNotifyMovie) && (
           <NotifyDrawer
-            mode={quickNotifyMatch || quickNotifyEvent ? 'quick-alert' : 'hub'}
+            mode={quickNotifyMatch || quickNotifyEvent || quickNotifyMovie ? 'quick-alert' : 'hub'}
             quickMatch={quickNotifyMatch}
             quickEvent={quickNotifyEvent}
+            quickMovie={quickNotifyMovie}
+            defaultContact={user?.email ?? ''}
             alerts={alerts}
             passes={passes}
             onClose={() => {
               setHubOpen(false);
               setQuickNotifyMatch(null);
               setQuickNotifyEvent(null);
+              setQuickNotifyMovie(null);
             }}
             onSaveAlert={handleSaveAlert}
             onDeleteAlert={handleDeleteAlert}
