@@ -1,22 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Bell, ChevronLeft, ExternalLink, Eye, Sparkles } from 'lucide-react';
 import { formatINR } from '../data/tixoraData';
-import type { LiveEvent } from '../data/liveEventsData';
-
-interface ArenaZone {
-  id: string;
-  label: string;
-  price: number;
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-  h: number;
-  d: number;
-  color: number;
-  desc: string;
-}
+import type { LiveEvent, StageZoneDef } from '../data/liveEventsData';
 
 interface IndoorArenaSceneProps {
   event: LiveEvent;
@@ -34,32 +20,51 @@ function createStageLedTexture(event: LiveEvent): THREE.CanvasTexture {
 
   const g = ctx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, event.accentFrom);
-  g.addColorStop(0.5, '#090d1a');
+  g.addColorStop(0.5, '#070a14');
   g.addColorStop(1, event.accentTo);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-
   ctx.fillStyle = 'rgba(0,0,0,0.34)';
   ctx.fillRect(0, 0, w, h);
-
   ctx.fillStyle = 'rgba(255,255,255,0.06)';
   for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2);
 
   ctx.fillStyle = '#38bdf8';
-  ctx.font = '700 22px Inter, sans-serif';
+  ctx.font = '700 20px Inter, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`TIXORA LIVE · ${event.setting.toUpperCase()}`, w / 2, 76);
+  ctx.fillText(`${event.venueName.toUpperCase()} · ${event.city.toUpperCase()}`, w / 2, 76);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 54px Inter, sans-serif';
-  ctx.fillText(event.title.slice(0, 32), w / 2, 188);
+  ctx.font = '800 50px Inter, sans-serif';
+  ctx.fillText(event.title.slice(0, 34), w / 2, 188);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.82)';
-  ctx.font = '600 26px Inter, sans-serif';
-  ctx.fillText(`${event.venueName} · ${event.city}`, w / 2, 260);
-  ctx.fillText(`${event.dateText} · ${event.timeText}`, w / 2, 312);
+  ctx.fillStyle = 'rgba(255,255,255,0.84)';
+  ctx.font = '600 24px Inter, sans-serif';
+  ctx.fillText(`${event.dateText}  ·  ${event.timeText}`, w / 2, 265);
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = '700 18px Inter, sans-serif';
+  ctx.fillText('STANDING GROUND & STAGE LAYOUT · TIXORA', w / 2, 326);
 
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createTurfTexture(isRacecourse: boolean): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = isRacecourse ? '#1b2b1a' : '#182619';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 32) {
+    ctx.fillStyle = (y / 32) % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, y, 512, 32);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 10);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -70,69 +75,13 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
   onNotify,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isComedy = event.category === 'comedy';
-  const isIndoor = event.setting === 'Indoor Arena' || event.setting === 'Auditorium';
+  const zones: StageZoneDef[] = event.zones ?? [];
+  const layout = event.layoutType ?? 'standing-lawn';
+  const isIndoor = layout === 'ig-indoor-arena';
+  const isStadium = layout === 'stadium-end-stage';
+  const isRacecourse = layout === 'standing-racecourse';
 
-  const zones = useMemo<ArenaZone[]>(() => {
-    const base = event.minPrice;
-    const hi = event.maxPrice ?? base * 3;
-    return [
-      {
-        id: 'pit',
-        label: isComedy ? 'Front VIP Rows' : 'Fan Pit / Front Standing',
-        price: Math.round((base + (hi - base) * 0.72) / 10) * 10,
-        x: 0,
-        y: 0.45,
-        z: -5.5,
-        w: 16,
-        h: 0.8,
-        d: 7,
-        color: 0x3b82f6,
-        desc: 'Closest sightline to stage & artist',
-      },
-      {
-        id: 'gold',
-        label: isComedy ? 'Premium Orchestra' : 'Gold Zone',
-        price: Math.round((base + (hi - base) * 0.4) / 10) * 10,
-        x: 0,
-        y: 0.9,
-        z: 3.5,
-        w: 22,
-        h: 1.4,
-        d: 8,
-        color: 0x8b5cf6,
-        desc: 'Balanced center acoustic sweet spot',
-      },
-      {
-        id: 'silver',
-        label: isComedy ? 'Lower Circle' : 'Silver Seated Bowl',
-        price: base,
-        x: 0,
-        y: 3.2,
-        z: 14.5,
-        w: 30,
-        h: 2.2,
-        d: 9,
-        color: 0x06b6d4,
-        desc: 'Elevated full-stage panoramic view',
-      },
-      {
-        id: 'balcony',
-        label: isComedy ? 'Balcony Deck' : 'VIP Balcony / Lounge',
-        price: hi,
-        x: 0,
-        y: 7.4,
-        z: 22.5,
-        w: 34,
-        h: 1.8,
-        d: 6,
-        color: 0xf59e0b,
-        desc: 'Raised luxury deck with clear framing',
-      },
-    ];
-  }, [event, isComedy]);
-
-  const [selectedZoneId, setSelectedZoneId] = useState<string>(zones[1].id);
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(zones[0]?.id ?? '');
   const [viewMode, setViewMode] = useState<'overview' | 'pov'>('overview');
 
   const selectedZone = zones.find((z) => z.id === selectedZoneId) ?? zones[0];
@@ -143,175 +92,308 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || zones.length === 0) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(isIndoor ? '#090b13' : '#080c18');
-    scene.fog = new THREE.FogExp2(isIndoor ? '#0c0e18' : '#111524', 0.012);
+    scene.background = new THREE.Color(isIndoor ? '#080b13' : '#0b0e1a');
+    scene.fog = new THREE.FogExp2(isIndoor ? '#0d101c' : '#131626', 0.0085);
 
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(48, w / h, 0.2, 220);
-    camera.position.set(22, 16, 26);
+    const camera = new THREE.PerspectiveCamera(48, w / h, 0.2, 260);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.24;
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xa5b4fc, 0x1e1b2e, 0.72));
-    const keyLight = new THREE.SpotLight(0xfff4e0, 90, 90, Math.PI / 3.2, 0.55);
-    keyLight.position.set(0, 22, -4);
-    keyLight.target.position.set(0, 2, -16);
-    scene.add(keyLight, keyLight.target);
+    // Dusk sky gradient for outdoor venues
+    if (!isIndoor) {
+      const skyGeo = new THREE.SphereGeometry(180, 24, 16);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          top: { value: new THREE.Color('#050814') },
+          hor: { value: new THREE.Color('#2c2130') },
+        },
+        vertexShader: `varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP,1.); }`,
+        fragmentShader: `uniform vec3 top; uniform vec3 hor; varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(hor, top, smoothstep(-0.05,0.45,h)), 1.); }`,
+      });
+      scene.add(new THREE.Mesh(skyGeo, skyMat));
+    }
 
-    // Arena Floor
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(76, 86),
-      new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.78, metalness: 0.16 })
+    scene.add(new THREE.HemisphereLight(0xb8c9f8, 0x1e1918, 0.8));
+    const stageLight = new THREE.SpotLight(0xfff4e0, 120, 110, Math.PI / 2.8, 0.55);
+    stageLight.position.set(0, 26, 6);
+    stageLight.target.position.set(0, 3, -6);
+    scene.add(stageLight, stageLight.target);
+
+    // 1. REAL GROUND SURFACE (Open-air grass turf / Indoor arena floor)
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(140, 160),
+      isIndoor
+        ? new THREE.MeshStandardMaterial({ color: 0x141724, roughness: 0.8 })
+        : new THREE.MeshStandardMaterial({ map: createTurfTexture(isRacecourse), roughness: 0.92 })
     );
-    floor.rotation.x = -Math.PI / 2;
-    scene.add(floor);
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
 
-    // Indoor Vaulted Dome Roof + Hanging Truss Rig (when Indoor Arena or Auditorium)
+    // 2. SURROUNDING VENUE ARCHITECTURE
     if (isIndoor) {
-      const dome = new THREE.Mesh(
-        new THREE.CylinderGeometry(28, 30, 17, 40, 1, true, 0, Math.PI * 2),
-        new THREE.MeshStandardMaterial({
-          color: 0x151925,
-          roughness: 0.85,
-          side: THREE.BackSide,
-        })
+      // Indira Gandhi Indoor Arena real curved oval bowl around the floor
+      const bowlWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(36, 38, 19, 48, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x1b2030, roughness: 0.8, side: THREE.BackSide })
       );
-      dome.scale.set(1, 1, 1.15);
-      dome.position.set(0, 8.5, 4);
-      scene.add(dome);
+      bowlWall.scale.set(0.86, 1, 1.12);
+      bowlWall.position.set(0, 9.5, 12);
+      scene.add(bowlWall);
 
-      const cap = new THREE.Mesh(
-        new THREE.CircleGeometry(28.5, 40),
-        new THREE.MeshStandardMaterial({ color: 0x0f121d, roughness: 0.9, side: THREE.DoubleSide })
+      const roofCap = new THREE.Mesh(
+        new THREE.CircleGeometry(37, 48),
+        new THREE.MeshStandardMaterial({ color: 0x0e111a, roughness: 0.9, side: THREE.DoubleSide })
       );
-      cap.rotation.x = Math.PI / 2;
-      cap.scale.set(1, 1.15, 1);
-      cap.position.set(0, 17, 4);
-      scene.add(cap);
+      roofCap.rotation.x = Math.PI / 2;
+      roofCap.scale.set(0.86, 1.12, 1);
+      roofCap.position.set(0, 19, 12);
+      scene.add(roofCap);
 
-      // Acoustic ceiling ribs
-      const ribMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35 });
-      for (const rz of [-14, -4, 6, 16]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(52, 0.55, 0.65), ribMat);
-        rib.position.set(0, 16.4, rz);
-        scene.add(rib);
+      // Suspended steel truss lighting ring
+      const rigRing = new THREE.Mesh(
+        new THREE.TorusGeometry(20, 0.35, 8, 48),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.88, roughness: 0.28 })
+      );
+      rigRing.rotation.x = Math.PI / 2;
+      rigRing.position.set(0, 16.5, 10);
+      scene.add(rigRing);
+    } else if (isStadium) {
+      // End-stage stadium conversion: curved seating bowl surrounding the standing outfield!
+      const standMat = new THREE.MeshStandardMaterial({ color: 0x222836, roughness: 0.82, side: THREE.DoubleSide });
+      const bowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(42, 34, 16, 48, 1, true, -Math.PI * 0.15, Math.PI * 1.3),
+        standMat
+      );
+      bowl.rotation.y = Math.PI;
+      bowl.position.set(0, 8, 20);
+      scene.add(bowl);
+
+      // Stadium LED fascia ring around the bowl
+      const fascia = new THREE.Mesh(
+        new THREE.CylinderGeometry(36.2, 36.2, 0.65, 48, 1, true, -Math.PI * 0.15, Math.PI * 1.3),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(event.accentFrom), side: THREE.DoubleSide })
+      );
+      fascia.rotation.y = Math.PI;
+      fascia.position.set(0, 7.6, 20);
+      scene.add(fascia);
+    } else if (isRacecourse) {
+      // Mahalaxmi Race Course: white oval track boundary rail + distant trees & skyline lamps!
+      const railGeo = new THREE.BoxGeometry(0.28, 1.0, 96);
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.5 });
+      for (const side of [-1, 1]) {
+        const rail = new THREE.Mesh(railGeo, railMat);
+        rail.position.set(side * 28, 0.5, 22);
+        scene.add(rail);
+      }
+      const treeMat = new THREE.MeshStandardMaterial({ color: 0x1c2b1c, roughness: 0.9 });
+      for (let i = 0; i < 24; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const tree = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 0), treeMat);
+        tree.position.set(side * (35 + (i % 3) * 3), 2.8, -4 + Math.floor(i / 2) * 5.2);
+        scene.add(tree);
       }
     }
 
-    // Main Concert / Comedy Stage
-    const stageDeck = new THREE.Mesh(
-      new THREE.BoxGeometry(22, 1.8, 9),
-      new THREE.MeshStandardMaterial({ color: 0x1a1e2a, roughness: 0.4, metalness: 0.5 })
+    // 3. AUTHENTIC MULTI-PART CONCERT / FESTIVAL STAGE (at z = -5)
+    const stageZ = -5.5;
+    const deck = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 1.8, 10),
+      new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.45, metalness: 0.55 })
     );
-    stageDeck.position.set(0, 0.9, -17);
-    scene.add(stageDeck);
+    deck.position.set(0, 0.9, stageZ);
+    scene.add(deck);
 
-    // Stage LED Backdrop Screen
-    const ledScreen = new THREE.Mesh(
-      new THREE.PlaneGeometry(18.5, 7.2),
-      new THREE.MeshBasicMaterial({ map: createStageLedTexture(event) })
+    // Center runway thrust into Fan Pit for stadium tours
+    if (isStadium || isRacecourse) {
+      const runway = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 1.65, 9),
+        new THREE.MeshStandardMaterial({ color: 0x181c26, roughness: 0.4, metalness: 0.5 })
+      );
+      runway.position.set(0, 0.82, stageZ + 7.5);
+      scene.add(runway);
+    }
+
+    // Steel truss vertical towers + top curved stage roof
+    const trussMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.3 });
+    for (const tx of [-12.2, 12.2]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.9, 13.5, 0.9), trussMat);
+      col.position.set(tx, 6.75, stageZ + 3.2);
+      scene.add(col);
+      const backCol = new THREE.Mesh(new THREE.BoxGeometry(0.8, 13.5, 0.8), trussMat);
+      backCol.position.set(tx, 6.75, stageZ - 4.2);
+      scene.add(backCol);
+    }
+    const stageRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(26, 0.9, 10.5),
+      new THREE.MeshStandardMaterial({ color: 0x0f121a, roughness: 0.5, metalness: 0.65 })
     );
-    ledScreen.position.set(0, 5.8, -20.8);
-    scene.add(ledScreen);
+    stageRoof.position.set(0, 13.6, stageZ - 0.5);
+    scene.add(stageRoof);
 
-    // Side Speaker Line Arrays
-    const spkMat = new THREE.MeshStandardMaterial({ color: 0x0b0e15, roughness: 0.45, metalness: 0.6 });
-    for (const sx of [-11.5, 11.5]) {
-      const spk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 5.2, 1.4), spkMat);
-      spk.position.set(sx, 6.2, -16.8);
+    // Center main LED screen + Twin portrait IMAG wing screens
+    const ledMat = new THREE.MeshBasicMaterial({ map: createStageLedTexture(event) });
+    const mainScreen = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 6.6), ledMat);
+    mainScreen.position.set(0, 6.6, stageZ - 3.6);
+    scene.add(mainScreen);
+
+    const wingMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(event.accentFrom) });
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 7.6), wingMat);
+      wing.position.set(side * 12.2, 6.8, stageZ - 0.2);
+      wing.rotation.y = side * -0.18;
+      scene.add(wing);
+
+      // Hanging line-array speaker stacks
+      const spk = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 4.8, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.4, metalness: 0.65 })
+      );
+      spk.position.set(side * 9.8, 9.2, stageZ + 2.5);
       scene.add(spk);
     }
 
-    // Center Microphone & Spotlight (Comedy) OR Concert Laser Beams
-    if (isComedy) {
-      const micStand = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.06, 0.06, 1.7, 8),
-        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9 })
-      );
-      micStand.position.set(0, 2.65, -14.8);
-      scene.add(micStand);
+    // FOH (Front of House) sound/light mixing booth tent in the middle of the standing field
+    const foh = new THREE.Mesh(
+      new THREE.BoxGeometry(5.2, 2.2, 3.6),
+      new THREE.MeshStandardMaterial({ color: 0x1e2433, roughness: 0.7 })
+    );
+    foh.position.set(0, 1.1, 21.5);
+    scene.add(foh);
 
-      const spotCone = new THREE.Mesh(
-        new THREE.ConeGeometry(4.2, 15, 24, 1, true),
+    // Twin delay speaker towers on massive racecourse / stadium grounds
+    if (isRacecourse || isStadium) {
+      for (const side of [-1, 1]) {
+        const dt = new THREE.Mesh(new THREE.BoxGeometry(0.65, 9.5, 0.65), trussMat);
+        dt.position.set(side * 11, 4.75, 25);
+        scene.add(dt);
+        const topSpk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.8, 1.2), new THREE.MeshBasicMaterial({ color: 0x111827 }));
+        topSpk.position.set(side * 11, 8.2, 25);
+        scene.add(topSpk);
+      }
+    }
+
+    // Subtle sweeping stage light cones
+    const beamGeo = new THREE.ConeGeometry(3.2, 20, 16, 1, true);
+    [-7.5, -2.5, 2.5, 7.5].forEach((bx, i) => {
+      const colHex = i % 2 === 0 ? event.accentFrom : event.accentTo;
+      const beam = new THREE.Mesh(
+        beamGeo,
         new THREE.MeshBasicMaterial({
-          color: 0xffedd5,
+          color: new THREE.Color(colHex),
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.11,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
           side: THREE.DoubleSide,
         })
       );
-      spotCone.position.set(0, 9.2, -14.8);
-      scene.add(spotCone);
-    } else {
-      const beamColors = [0x38bdf8, 0xe879f9, 0xfbbf24, 0x60a5fa];
-      const beamGeo = new THREE.ConeGeometry(3.5, 20, 18, 1, true);
-      [-8, -2.8, 2.8, 8].forEach((bx, i) => {
-        const b = new THREE.Mesh(
-          beamGeo,
-          new THREE.MeshBasicMaterial({
-            color: beamColors[i % beamColors.length],
-            transparent: true,
-            opacity: 0.11,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            side: THREE.DoubleSide,
-          })
-        );
-        b.position.set(bx, 10, -10);
-        b.rotation.x = 0.45;
-        b.rotation.z = (i - 1.5) * -0.14;
-        scene.add(b);
-      });
-    }
-
-    // Interactive Selectable Zones
-    const zoneMeshes = new Map<string, THREE.Mesh>();
-    zones.forEach((z) => {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(z.w, z.h, z.d),
-        new THREE.MeshStandardMaterial({
-          color: z.color,
-          emissive: z.color,
-          emissiveIntensity: 0.18,
-          transparent: true,
-          opacity: 0.65,
-          roughness: 0.35,
-          metalness: 0.25,
-        })
-      );
-      mesh.position.set(z.x, z.y, z.z);
-      mesh.userData.zoneId = z.id;
-      scene.add(mesh);
-      zoneMeshes.set(z.id, mesh);
+      beam.position.set(bx, 11, stageZ + 7);
+      beam.rotation.x = 0.55;
+      scene.add(beam);
     });
 
-    // Pointer Look-Around & Zone Click
+    // 4. REAL FLAT STANDING FLOOR ZONES + STEEL BARRICADES + CROWD SILHOUETTES (NO FAKE BOX SLABS!)
+    const zoneHitMeshes = new Map<string, THREE.Mesh>();
+    const zoneBorderMats = new Map<string, THREE.MeshBasicMaterial>();
+    const dummy = new THREE.Object3D();
+    const personGeo = new THREE.CylinderGeometry(0.16, 0.22, 1.35, 6);
+
+    zones.forEach((z) => {
+      const depth = z.zEnd - z.zStart;
+      const zMid = (z.zStart + z.zEnd) / 2;
+      const isDeck = z.accessType === 'Elevated Deck';
+      const xPos = isDeck ? 20.5 : 0;
+      const yBase = z.elevatedY ?? 0.08;
+
+      if (isDeck) {
+        // Real elevated VIP Hospitality Deck with support legs & railing
+        const deckSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(z.width, 0.35, depth),
+          new THREE.MeshStandardMaterial({ color: z.color, emissive: z.color, emissiveIntensity: 0.2, roughness: 0.5 })
+        );
+        deckSlab.position.set(xPos, yBase, zMid);
+        deckSlab.userData.zoneId = z.id;
+        scene.add(deckSlab);
+        zoneHitMeshes.set(z.id, deckSlab);
+
+        for (const lx of [-z.width / 2 + 0.5, z.width / 2 - 0.5]) {
+          for (const lz of [-depth / 2 + 0.5, depth / 2 - 0.5]) {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.35, yBase, 0.35), trussMat);
+            leg.position.set(xPos + lx, yBase / 2, zMid + lz);
+            scene.add(leg);
+          }
+        }
+      } else {
+        // Flat painted ground standing zone directly on the turf
+        const pad = new THREE.Mesh(
+          new THREE.PlaneGeometry(z.width, depth),
+          new THREE.MeshBasicMaterial({
+            color: z.color,
+            transparent: true,
+            opacity: 0.28,
+            depthWrite: false,
+          })
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(xPos, yBase, zMid);
+        pad.userData.zoneId = z.id;
+        scene.add(pad);
+        zoneHitMeshes.set(z.id, pad);
+
+        // Glowing steel barricade border strip around each standing zone
+        const borderMat = new THREE.MeshBasicMaterial({ color: z.color, transparent: true, opacity: 0.55 });
+        const frontBar = new THREE.Mesh(new THREE.BoxGeometry(z.width, 0.55, 0.22), borderMat);
+        frontBar.position.set(xPos, 0.35, z.zStart);
+        scene.add(frontBar);
+        zoneBorderMats.set(z.id, borderMat);
+
+        // Realistic standing crowd dots (sparse, atmospheric — never chairs in a standing field!)
+        const count = z.accessType === 'Standing' ? Math.min(220, Math.round(z.width * depth * 0.36)) : Math.min(120, Math.round(z.width * depth * 0.2));
+        const crowdMat = new THREE.MeshStandardMaterial({
+          color: z.accessType === 'Standing' ? 0x334155 : z.color,
+          roughness: 0.85,
+        });
+        const crowd = new THREE.InstancedMesh(personGeo, crowdMat, count);
+        for (let i = 0; i < count; i++) {
+          const rx = ((i * 73) % 100) / 100 - 0.5;
+          const rz = ((i * 41) % 100) / 100 - 0.5;
+          // Leave center clear around FOH booth at z≈21.5
+          const px = xPos + rx * (z.width - 1.6);
+          const pz = zMid + rz * (depth - 1.2);
+          const nearFoh = Math.abs(px) < 3.4 && Math.abs(pz - 21.5) < 2.6;
+          dummy.position.set(nearFoh ? px + 5 : px, yBase + (z.accessType === 'Standing' ? 0.68 : 0.45), pz);
+          dummy.scale.set(1, z.accessType === 'Standing' ? 0.92 + (i % 3) * 0.08 : 0.58, 1);
+          dummy.updateMatrix();
+          crowd.setMatrixAt(i, dummy.matrix);
+        }
+        crowd.instanceMatrix.needsUpdate = true;
+        scene.add(crowd);
+      }
+    });
+
+    // Pointer Interactions
     const raycaster = new THREE.Raycaster();
     const ptr = new THREE.Vector2();
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
     let moved = 0;
-    let yaw = 0.55;
-    let pitch = 0.05;
+    let yaw = 0.58;
+    let pitch = 0.04;
 
-    const onDown = (e: PointerEvent) => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-      moved = 0;
-    };
+    const onDown = (e: PointerEvent) => { dragging = true; lastX = e.clientX; lastY = e.clientY; moved = 0; };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
       const dx = e.clientX - lastX;
@@ -319,8 +401,8 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
       lastX = e.clientX;
       lastY = e.clientY;
       moved += Math.abs(dx) + Math.abs(dy);
-      yaw -= dx * 0.005;
-      pitch = Math.max(-0.25, Math.min(0.45, pitch + dy * 0.003));
+      yaw -= dx * 0.0045;
+      pitch = Math.max(-0.22, Math.min(0.45, pitch + dy * 0.003));
     };
     const onUp = (e: PointerEvent) => {
       if (dragging && moved < 9) {
@@ -328,10 +410,8 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
         ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(ptr, camera);
-        const hits = raycaster.intersectObjects(Array.from(zoneMeshes.values()), false);
-        if (hits.length > 0) {
-          setSelectedZoneId(hits[0].object.userData.zoneId as string);
-        }
+        const hits = raycaster.intersectObjects(Array.from(zoneHitMeshes.values()), false);
+        if (hits.length > 0) setSelectedZoneId(hits[0].object.userData.zoneId as string);
       }
       dragging = false;
     };
@@ -350,8 +430,8 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(container);
 
-    const camPos = new THREE.Vector3(24, 16, 26);
-    const camLook = new THREE.Vector3(0, 3, -6);
+    const camPos = new THREE.Vector3(32, 26, 46);
+    const camLook = new THREE.Vector3(0, 4, 8);
     const targetPos = new THREE.Vector3();
     const targetLook = new THREE.Vector3();
     const clock = new THREE.Clock();
@@ -363,27 +443,23 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
       const st = stateRef.current;
       const z = st.zones.find((zz) => zz.id === st.selectedZoneId) ?? st.zones[0];
 
-      zoneMeshes.forEach((m, id) => {
-        const mat = m.material as THREE.MeshStandardMaterial;
-        if (id === st.selectedZoneId) {
-          mat.emissiveIntensity = 0.72;
-          mat.opacity = 0.92;
-        } else {
-          mat.emissiveIntensity = 0.14;
-          mat.opacity = 0.45;
-        }
+      zoneHitMeshes.forEach((m, id) => {
+        const mat = m.material as THREE.MeshBasicMaterial | THREE.MeshStandardMaterial;
+        if ('opacity' in mat) mat.opacity = id === st.selectedZoneId ? 0.52 : 0.2;
+      });
+      zoneBorderMats.forEach((bm, id) => {
+        bm.opacity = id === st.selectedZoneId ? 1.0 : 0.35;
       });
 
       if (st.viewMode === 'overview') {
-        targetPos.set(Math.sin(yaw) * 32, 13.5 + pitch * 14, Math.cos(yaw) * 32 + 4);
-        targetLook.set(0, 3.2, -5);
+        targetPos.set(Math.sin(yaw) * 48, 24 + pitch * 18, Math.cos(yaw) * 48 + 16);
+        targetLook.set(0, 3.5, 10);
       } else {
-        targetPos.set(z.x, z.y + z.h / 2 + 1.45, z.z);
-        targetLook.set(
-          Math.sin(yaw * 0.45 - 0.25) * 10,
-          4.8 + pitch * 6,
-          -19
-        );
+        const zMid = (z.zStart + z.zEnd) / 2;
+        const px = z.accessType === 'Elevated Deck' ? 19.5 : 0;
+        const py = (z.elevatedY ?? 0) + 1.85;
+        targetPos.set(px, py, zMid);
+        targetLook.set(Math.sin(yaw * 0.45 - 0.25) * 10, 6.2 + pitch * 6, stageZ - 1);
       }
 
       const alpha = 1 - Math.exp(-4 * dt);
@@ -404,13 +480,14 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
       renderer.dispose();
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
-  }, [event, isComedy, isIndoor, zones]);
+  }, [event, isIndoor, isRacecourse, isStadium, zones]);
+
+  if (!selectedZone) return null;
 
   return (
     <div className="fixed inset-0 z-40 bg-[#070911]">
       <div ref={containerRef} className="fixed inset-0 w-full h-full touch-none select-none" />
 
-      {/* Top Bar */}
       <header className="fixed top-0 inset-x-0 z-50 px-4 sm:px-6 safe-top flex items-center justify-between pointer-events-none">
         <div className="pointer-events-auto flex items-center gap-2.5">
           <button
@@ -420,22 +497,22 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
             <ChevronLeft className="w-5 h-5" />
           </button>
           <div className="glass-panel rounded-full px-4 py-1.5">
-            <div className="text-xs sm:text-sm font-semibold text-white leading-tight truncate max-w-[200px] sm:max-w-[340px]">
+            <div className="text-xs sm:text-sm font-semibold text-white leading-tight truncate max-w-[200px] sm:max-w-[360px]">
               {event.title}
             </div>
             <div className="text-[10px] text-white/55 truncate">
-              {event.setting} · {event.venueName}, {event.city}
+              {event.venueName}, {event.city} ·{' '}
+              {isIndoor ? 'Indoor Bowl' : isStadium ? 'End-Stage Stadium' : 'Standing Ground'}
             </div>
           </div>
         </div>
 
         <div className="pointer-events-auto glass-panel rounded-full px-3 py-1.5 text-[11px] text-sky-200 hidden sm:inline-flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" />
-          Drag to orbit · Tap a glowing zone
+          Tap a zone · Drag to orbit
         </div>
       </header>
 
-      {/* Bottom Zone Picker & Action Dock */}
       <div className="fixed bottom-0 inset-x-0 z-50 px-3 sm:px-6 safe-bottom flex flex-col items-center gap-2.5 pointer-events-none">
         <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
           {zones.map((z) => {
@@ -450,7 +527,12 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
                     : 'glass-panel text-white/75 hover:text-white border-white/12'
                 }`}
               >
-                <div className="text-xs font-semibold">{z.label}</div>
+                <div className="text-xs font-semibold flex items-center gap-1.5">
+                  <span>{z.label}</span>
+                  <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-white/15">
+                    {z.accessType}
+                  </span>
+                </div>
                 <div className="text-[10px] opacity-80">{formatINR(z.price)}</div>
               </button>
             );
@@ -459,7 +541,9 @@ export const IndoorArenaScene: React.FC<IndoorArenaSceneProps> = ({
 
         <div className="pointer-events-auto glass-pill rounded-full p-1.5 pl-4 pr-2 flex items-center gap-3 max-w-full">
           <div className="min-w-0 leading-tight hidden sm:block">
-            <div className="text-xs font-semibold text-white truncate">{selectedZone.label}</div>
+            <div className="text-xs font-semibold text-white truncate">
+              {selectedZone.label} · {selectedZone.accessType}
+            </div>
             <div className="text-[10px] text-white/55 truncate">{selectedZone.desc}</div>
           </div>
 

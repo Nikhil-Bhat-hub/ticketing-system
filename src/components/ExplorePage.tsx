@@ -229,32 +229,42 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({
             </div>
 
             <div className="flex gap-2">
-              <button
-                onClick={() => onOpen3DArena(ev)}
-                className="flex-1 h-9 rounded-xl btn-electric text-xs font-semibold text-white inline-flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" />
-                <span>3D Arena</span>
-              </button>
+              {ev.has3DView && (
+                <button
+                  onClick={() => onOpen3DArena(ev)}
+                  className="flex-1 h-9 rounded-xl btn-electric text-xs font-semibold text-white inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>
+                    {ev.layoutType === 'ig-indoor-arena' ? '3D Bowl' : '3D Stage'}
+                  </span>
+                </button>
+              )}
 
               {isSoon ? (
                 <button
                   onClick={() => onQuickNotifyEvent(ev)}
-                  className={`h-9 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer shrink-0 ${
+                  className={`${
+                    ev.has3DView ? 'px-3' : 'flex-1 px-4'
+                  } h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer shrink-0 ${
                     alerted
                       ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-200'
                       : 'bg-amber-500 hover:bg-amber-400 text-slate-950'
                   }`}
                 >
                   <Bell className="w-3.5 h-3.5" />
-                  <span>{alerted ? 'Saved' : 'Notify'}</span>
+                  <span>{alerted ? 'Saved' : 'Notify Me'}</span>
                 </button>
               ) : (
                 <a
                   href={ev.bookingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 px-3 rounded-xl bg-white/8 hover:bg-white/15 border border-white/12 text-xs font-semibold text-white/90 inline-flex items-center gap-1 shrink-0"
+                  className={`${
+                    ev.has3DView
+                      ? 'px-3 bg-white/8 hover:bg-white/15 border border-white/12 text-white/90'
+                      : 'flex-1 btn-electric text-white'
+                  } h-9 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1 shrink-0`}
                 >
                   <span>Book</span>
                   <ExternalLink className="w-3 h-3" />
